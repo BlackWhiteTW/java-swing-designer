@@ -1,7 +1,10 @@
 'use strict';
 // One compiler for the Webview preview and extension-host export.
 (function(root) {
+  const blocks=typeof module!=='undefined'?require('./blocks'):root.SwingBlocks;
   const events = {
+    closing:{flag:'closing',title:'WindowAdapter · windowClosing'},
+    keyTyped:{flag:'keyTyped',title:'KeyAdapter · keyTyped'},
     keyReleased:{flag:'keyEvent',title:'KeyAdapter · keyReleased'},
     action:{flag:'action',title:'ActionListener · actionPerformed'},
     document:{flag:'documentEvent',title:'DocumentListener · 文字變更'},
@@ -23,10 +26,12 @@
     for (const step of steps) {
       visit(step);
       if (step.body) walk(step.body,visit);
+      if (step.otherwise) walk(step.otherwise,visit);
     }
   }
   function rename(owner,from,to) {
     for(const key of Object.keys(events)) walk(owner.logic?.[key]||[],step=>{
+      blocks.rename(step,from,to);
       if(step.source===from) step.source=to;
       if(step.target===from) step.target=to;
     });
@@ -35,10 +40,10 @@
     function available(c) {
       const list=[];
       if (actions.includes(c.type)) list.push('action');
-      if (!['JPanel','JLabel'].includes(c.type)) list.push('keyReleased');
+      if (!['JPanel','JLabel'].includes(c.type)) list.push('keyReleased','keyTyped');
       if (['JTextField','JTextArea','JPasswordField'].includes(c.type)) list.push('document');
       if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) list.push('item');
-      return list;
+      if(list.length)list.push('closing');return list;
     }
 
     // Use only validated names and fixed phrases. Java resolves Unicode escapes
@@ -47,6 +52,7 @@
       const action=['JTextField','JPasswordField'].includes(c.type)?'按下 Enter':
         c.type==='JComboBox'?'選取或確認選項':'啟動按鈕或選項';
       const when={
+        closing:'所在視窗即將關閉時觸發 windowClosing',
         keyTyped:'輸入字元時觸發 keyTyped，此時文字可能尚未更新',
         keyReleased:'放開按鍵時觸發 keyReleased，包括不產生字元的按鍵',
         action:action+' 時觸發 ActionListener 的 actionPerformed',
@@ -61,7 +67,16 @@
       const components=new Map(design.components.map(c=>[c.name,c]));
       const refs=new Map([[owner.name,owner]]);
       const names=new Set([design.className,...components.keys()]);
-      const lines=[];
+      const lines=[],positions=[];
+      const globals=new Map((design.state||[]).map(s=>[s.name,s.type]));
+      for(const n of globals.keys()) names.add(n);
+      const resolve=n=>globals.has(n)?'_state.'+n:n;
+      let advanced=false,active;
+      const ref=(name,field)=>{
+        const c=components.get(name);
+        check(c && (field==='any'||blocks.controls[field]?.includes(c.type)),'請選擇符合用途的元件 '+field);
+        refs.set(name,c);return c
+      };
       let count=0;
       function reference(name) {
         const c=components.get(name);
@@ -75,10 +90,10 @@
         names.add(name);
         scope.set(name,type);
       }
-      function block(items,scope,depth,path,inLoop,digits) {
+      function block(items,scope,depth,path,inLoop,digits,insideSwitch=false) {
         check(Array.isArray(items) && items.length>0,'區塊內至少需要一個步驟');
         check(path.length<5,'巢狀區塊最多五層');
-        const write=s=>lines.push('    '.repeat(depth)+s);
+        const write=s=>{positions.push(active);lines.push('    '.repeat(depth)+s)};
         const note=text=>{if (design.teachingComments!==false) write('// '+text);};
         function requireType(name,type) {
           check(scope.get(name)===type,'「'+(name||'未選擇')+'」需為已宣告且在此範圍內的 '+type);
@@ -87,7 +102,19 @@
           const b=items[i],position=path.concat(i+1);
           try {
             check(++count<=48,'每個事件最多 48 個步驟');
-            check(object(b) && typeof b.op==='string' && Object.hasOwn(keys,b.op),'未知步驟');
+            active=position.join('.');
+            check(object(b)&&typeof b.op==='string','未知步驟');
+            if(Object.hasOwn(blocks.statements,b.op)){
+              advanced=true;
+              blocks.statement(b,{scope,declare,ref,write,note,design,event,nodes:0,inLoop,insideSwitch,last:i===items.length-1,
+                resolve:n=>globals.has(n)?'_state.'+n:n,
+                child:(items,inner,alt)=>{
+                  block(items,inner||new Map(scope),depth+1,alt?path.concat((i+1)+'b'):position,inLoop||!!inner,digits,insideSwitch||b.op==='switchText');
+                  active=position.join('.');
+                }});
+              continue;
+            }
+            check(Object.hasOwn(keys,b.op),'未知步驟');
             const fields=['op',...keys[b.op]];
             if (b.op==='add' && b.mode==='digit') fields.push('char');
             check(Object.keys(b).every(k=>fields.includes(k)) && fields.every(k=>Object.hasOwn(b,k)),
@@ -112,8 +139,8 @@
                 const inner=new Map(scope);
                 declare(b.name,'char',inner);
                 note('逐一走訪 '+b.text+' 的字元，當前字元存入 '+b.name);
-                write('for (char '+b.name+' : '+b.text+'.toCharArray()) {');
-                block(b.body,inner,depth+1,position,true,digits);
+                write('for (char '+b.name+' : '+resolve(b.text)+'.toCharArray()) {');
+                block(b.body,inner,depth+1,position,true,digits,insideSwitch);
                 write('}');
                 break;
               }
@@ -124,8 +151,8 @@
                 const narrowed=new Set(digits);
                 if (b.from>='0' && b.to<='9') narrowed.add(b.char);
                 note('只有 '+b.char+' 落在指定字元範圍內（含兩端）才執行以下步驟');
-                write('if ('+b.char+' >= '+from+' && '+b.char+' <= '+to+') {');
-                block(b.body,new Map(scope),depth+1,position,inLoop,narrowed);
+                write('if ('+resolve(b.char)+' >= '+from+' && '+resolve(b.char)+' <= '+to+') {');
+                block(b.body,new Map(scope),depth+1,position,inLoop,narrowed,insideSwitch);
                 write('}');
                 break;
               }
@@ -134,13 +161,13 @@
                 check(b.mode==='one'||b.mode==='digit','請選擇累加方式');
                 if (b.mode==='one') {
                   note('每次執行就將 '+b.name+' 加一');
-                  write(b.name+'++;');
+                  write(resolve(b.name)+'++;');
                 }
                 else {
                   requireType(b.char,'char');
                   check(digits.has(b.char),'數字累加需在同一字元的 0 到 9 之內的範圍判斷中');
                   note('將數字字元 '+b.char+' 減去字元 0，換算成數值後加到 '+b.name);
-                  write(b.name+' += '+b.char+" - '0';");
+                  write(resolve(b.name)+' += '+b.char+" - '0';");
                 }
                 break;
               case 'show': {
@@ -151,7 +178,7 @@
                 note('將 '+b.value+(type==='int'?' 轉成字串後顯示在 ':' 以純文字顯示在 ')+b.target);
                 if (type==='String' && target.type==='JLabel')
                   write(b.target+'.putClientProperty("html.disable", java.lang.Boolean.TRUE);');
-                write(b.target+'.setText('+(type==='int'?'String.valueOf('+b.value+')':b.value)+');');
+                write(b.target+'.setText('+(type==='int'?'String.valueOf('+resolve(b.value)+')':resolve(b.value))+');');
                 break;
               }
             }
@@ -161,16 +188,27 @@
           }
         }
       }
-      const key=event==='keyReleased';
-      block(steps,new Map(),key || event==='document'?4:3,[],false,new Set());
-      const name=({keyReleased:'bindKey_',action:'bindAction_',document:'bindDocument_',item:'bindItem_'})[event]+owner.name;
+      const key=event==='keyReleased'||event==='keyTyped';
+      const depth=key || event==='document'||event==='closing'?4:3;
+      block(steps,new Map(globals),depth,[],false,new Set());
+      if (advanced){
+        const pad='    '.repeat(depth);
+        lines.splice(0,lines.length,pad+'try {',...lines.map(s=>'    '+s),pad+'} catch (java.lang.Exception _error) {',pad+'    javax.swing.JOptionPane.showMessageDialog(null, new javax.swing.JTextArea(_error.toString()));',pad+'}');
+        positions.unshift(null);
+      }
+      const name=({closing:'bindClosing_',keyTyped:'bindTyped_',keyReleased:'bindKey_',action:'bindAction_',document:'bindDocument_',item:'bindItem_'})[event]+owner.name;
       const params=Array.from(refs.values(),c=>c.type+(['JList','JComboBox'].includes(c.type)?'<String>':'')+' '+c.name);
+      const args=[...refs.keys()];
+      if(globals.size){params.push('_State _state');args.push('_state')}
       const method=[];
       if (design.teachingComments!==false) method.push('    // '+trigger(owner,event));
       method.push('    private static void '+name+'('+params.join(', ')+') {');
-      if (key) {
+      if(event==='closing'){
+        method.push('        SwingUtilities.getWindowAncestor('+owner.name+').addWindowListener(new java.awt.event.WindowAdapter() {',
+          '            @Override public void windowClosing(java.awt.event.WindowEvent _event) {',...lines,'            }','        });');
+      }else if (key) {
         method.push('        '+owner.name+'.addKeyListener(new java.awt.event.KeyAdapter() {',
-          '            @Override public void keyReleased(java.awt.event.KeyEvent _event) {',
+          '            @Override public void '+event+'(java.awt.event.KeyEvent _event) {',
           ...lines,'            }','        });');
       } else if (event==='document') {
         method.push('        '+owner.name+'.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {',
@@ -183,7 +221,7 @@
         method.push('        '+owner.name+'.'+listener+'(_event -> {',...lines,'        });');
       }
       method.push('    }');
-      return {event,owner:owner.name,refs:[...refs.keys()],method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
+      return {event,owner:owner.name,refs:[...refs.keys()],positions,offset:method.indexOf(lines[0]),method:method.join('\n'),call:name+'('+args.join(', ')+');'};
     }
 
     function programs(design,c) {
@@ -200,7 +238,7 @@
         } catch(e) {throw Error(c.name+' · '+events[key].title+'　'+e.message);}
       });
     }
-    return {available,compile,programs,events,rename,textTypes,walk,trigger};
+    return {blocks,available,compile,programs,events,rename,textTypes,walk,trigger};
   }
   if (typeof module!=='undefined') module.exports={create};
   else root.SwingLogic={create};

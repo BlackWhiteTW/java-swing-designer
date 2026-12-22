@@ -5,18 +5,18 @@
 1. 入口為 Swing Designer 的 New / Open 命令及 *.swing.json 的 CustomTextEditorProvider。主機只處理本機檔案，保留 VS Code 文字文件的 dirty、關閉提醒與儲存流程。
 2. Webview 僅載入隨套件提供的 media 資源。左側元件庫、中間模擬畫布、右側屬性和元件樹共享選取狀態。拖曳只在放開時送一筆變更。使用文字節點呈現使用者資料。
 3. media/model.js 是 Node 和 Webview 共用的 v1 資料驗證器。主機重新檢查資料和版本，透過 WorkspaceEdit 更新文件。外部變更以文件為準。錯誤資料不自動修復或覆寫。
-4. src/generator.js 沿用 media/generator.js 的純函式，同一份模型固定產出同一份 UTF-8 Java 原始碼。主機先儲存設計再用排他建立方式輸出同目錄「類別名.java」。不執行 Java，不讀取既有 Java。無外部相依、遙測或網路請求。
+4. src/generator.js 沿用 media/generator.js 的純函式，同一份模型固定產出同一份 UTF-8 Java 原始碼。主機先儲存設計再用排他建立方式輸出同目錄「類別名.java」。同名檔開 diff，更新需確認並保留備份。測試執行另經核准與選擇 JDK。無外部相依、遙測或網路請求。
 
 ## v1 結構
 
 - 根物件包含 version (1)、className、title、width、height、components。尺寸是內容區像素。
-- 元件以唯一 name 作為參照，type 為 Swing 類名。x、y、w、h 為整數，根層採絕對定位。parent 可指向一個根層 JPanel，面板以 columns 欄 GridLayout 依陣列順序排列子元件，忽略子元件座標。也可選 FlowLayout，依子元件尺寸靠左換行。
+- 元件以唯一 name 作為參照，type 為 Swing 類名。x、y、w、h 為整數，根層採絕對定位。parent 可指向已存在且不會形成循環的 JPanel，面板以 columns 欄 GridLayout 依陣列順序排列子元件，忽略子元件座標。也可選 FlowLayout，依子元件尺寸靠左換行。
 - 選填 text、items（字串陣列）、group（互斥群組）、action（布林值）。表格、清單與文字區自帶捲動容器。結構及限制以共用驗證器和 examples 為準。
 
 ## 驗收
 
 - 在獨立 VS Code 測試設定安裝 VSIX，執行 New，拖入按鈕，再移動、縮放、修改文字與名稱。測試刪除、復原、儲存、關閉再開啟，確認座標和文字一致。
-- 匯出後修改事件，再次匯出應失敗且原檔不變。更換類別名可再次匯出。
+- 匯出後修改事件，再次匯出先檢視差異，取消時原檔應不變。更換類別名可再次匯出。
 - 開啟 examples 的選課、文字編輯及資料表練習。驗證同組單選互斥，文字可捲動，表頭可見。Node 測試檢查 JSON 往返、錯誤輸入、特殊字元、重複產生一致性及 Java 8 編譯。
 
 ## 離線速查及編輯安全
@@ -54,3 +54,44 @@
 
 - v1 設計可選布林欄位 teachingComments，省略時預設開啟。關閉時只略過生成器和事件編譯器的教學註解，不對最終字串做取代。新增註解一併計入來源映射，切換時依區段種類與順序保留定位。
 - Java 編譯器會在解析註解前處理 Unicode 跳脫序列。教學註解只組合固定詞句、驗證過的識別字、型別和數值，不插入標題、元件文字、選項、群組名稱或字元範圍原文。
+
+## 1.5.0 操作驗收對照
+
+- media/blocks.js 定義型別插槽、敘述、查詢與單參數純方法。media/logic.js 驗證作用域、事件擁有者與引用，保存每行對應的步驟，media/generator.js 產出 Java 與定位資料。v1 設計可加 state、methods、database。面板容器可巢狀並指定 BorderLayout 的 region 或 BoxLayout 軸向。
+- media/trace.js 是獨立的受限逐步直譯器。每次按鈕推進一次，不編譯程式，不存取檔案或資料庫。超過運算上限或遇不支援操作會停止。
+- src/runner.js 在信任的本機工作區以 ProcessExecution 直接啟動所選 JDK。src/RunDesign.java 以 JavaCompiler 編譯單一原始檔，停用 annotation processing，依 _source.map 印出診斷位置。指定測試副本複製到全新目錄，結構讀取結束後清理，主動執行的工作目錄留給使用者檢查。五個 JAR 在載入前檢查 manifest，拒絕外加 Class-Path。檢查不能證明來源可信，未知來源的 JAR 不可執行。
+- src/export.js 初次匯出使用 wx。同名先比對，更新時再次確認磁碟內容和未存編輯，原件移到唯一備份目錄，重新核對後以 wx 建立替代檔。備份保留。沒有手寫區塊合併。
+- TEST_DRIVER 指定公開測試相依檔。scripts/webview.cjs 透過擴充的側欄註冊與新建命令，以 jsdom 從空白操作元件及巢狀插槽，儲存重開，確認複製和匯出一致。test/ScenarioSmoke.java 在 EDT 觸發產生的事件，使用 Jackcess 建立獨立的 Access 2010 測試資料庫，讀取前後比較位元組。下表只列合成案例所驗證的主要行為。
+
+| 編號 | 驗證行為 |
+|---|---|
+| 01 | 兩欄 int 加法 |
+| 02 | 兩欄 long 減法 |
+| 03 | 超過 long 範圍的 BigInteger 乘法 |
+| 04 | BigDecimal 除法 |
+| 05 | 數字鍵附加輸入，另一個按鈕兩次更新視窗狀態 |
+| 06 | 表單串接中文、UTF-8 寫入與讀回 |
+| 07 | 兩個 double 輸入、次方與兩位小數格式 |
+| 08 | 放開按鍵重新計算整數餘數 |
+| 09 | 與隨機值比較，驗證上界外輸入的分支 |
+| 10 | 逐字元範圍判斷與加總 |
+| 11 | 追加並核對既有文字保留 |
+| 12 | 分欄、去重與洗牌，驗證元素集合 |
+| 13 | 三種隨機選項的循環勝負，依抽出結果驗證 |
+| 14 | 勾選與數量乘價 |
+| 15 | 兩次點擊依狀態切換至下一筆 |
+| 16 | 差額、乘積、浮點輸出 |
+| 17 | 去空白與分隔字元取代 |
+| 18 | JTable 多列多欄與 Number 型別 |
+| 19 | JComboBox 選項事件綁定等值參數 |
+| 20 | LIKE 結果接 JComboBox |
+| 21 | LIKE 結果接 JList |
+| 22 | DISTINCT 及 ORDER BY |
+| 23 | keyReleased 參數接 JLabel |
+| 24 | 空結果清空標籤 |
+| 25 | 含單引號的輸入仍為參數 |
+| 26 | 正規表示式整理文字 |
+| 27 | 分欄與清單排序 |
+| 28 | 去重、逐行寫檔、讀回計數 |
+
+另驗證獨立 JDBC 輸出與 schema 取得。測試 06、11、28 分別使用不同的合成檔案。各設計均重新建立。Chromium 測試由 scripts/chromium.py 在無外部網路資源的模擬 Webview 內驅動。自訂方法、巢狀面板、事件拖放、同型別運算式複製、窄窗鍵盤操作和多選有個別檢查。未在原生 Windows、低階電腦或實際課程網站驗收。

@@ -26,3 +26,15 @@
 .logic-connect summary {cursor:pointer;font-weight:600}
 .logic-connect button {margin:8px 0}
 .logic-connect small {display:block;color:var(--muted)}
+#composer {width:min(1440px,96vw)}
+.logic-grid {grid-template-columns:160px minmax(0,58fr) minmax(0,42fr)}
+.toolbox {overflow:auto;padding:10px;background:var(--vscode-sideBar-background)}
+.toolbox button {display:block;width:100%;margin:4px 0;text-align:left;border-left:3px solid var(--blue)}
+.slot {margin-top:6px;padding:6px 8px;border-left:2px solid var(--vscode-charts-green,#35a787);background:var(--vscode-textCodeBlock-background);font-size:12px}
+.slot select {width:auto;max-width:100%}
+.logic-row b {cursor:grab}
+.landing {outline:2px dashed var(--blue)}
+.issue {border-color:var(--vscode-errorForeground,#e44)}
+@media(max-width:950px){.logic-grid {grid-template-columns:135px minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,1fr)} .toolbox {grid-row:1/3}}
+.grip {font-size:11px;cursor:grab;color:var(--muted);padding:4px} #watch {white-space:pre-wrap;overflow-wrap:anywhere}
+.grip {display:inline-block;white-space:nowrap} .slot>button {margin:2px;font-size:11px;padding:2px 4px}

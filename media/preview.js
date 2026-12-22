@@ -124,7 +124,7 @@
         if (row.kind) {
           line.dataset.owner=row.owner;
           line.dataset.kind=row.kind;
-          line.title='選取 '+(row.owner||design.className)+' · '+titles[row.kind];
+          line.title='選取 '+(row.owner||design.className)+' · '+titles[row.kind]+(row.step?' · '+row.event+' 步驟 '+row.step:'');
         }
         color(line,row);
       });

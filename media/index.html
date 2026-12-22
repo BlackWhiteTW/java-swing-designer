@@ -20,11 +20,12 @@
   <label><input type="checkbox" id="snap" checked> 10 px 吸附</label>
   <label title="預覽、複製與匯出 Java 時加入繁體中文說明。關閉仍保留 TODO。"><input type="checkbox" id="teaching-comments" checked disabled> Java 教學註解</label>
   <div class="spacer"></div>
+  <button id="project">專案</button><button id="run">編譯執行</button>
   <button id="save">儲存</button>
   <button id="export" class="primary">匯出 Java ↗</button>
 </header>
 <main id="studio" data-mode="design">
-  <aside><h2>元件庫</h2><div id="palette"></div><p>點選新增，或拖到畫布。<br>Ctrl+D 複製，方向鍵微調，Shift 加速。</p></aside>
+  <aside><h2>元件庫</h2><div id="palette"></div><p>點選新增，或拖到畫布。<br>Ctrl 點選多選，Ctrl+D 複製，方向鍵微調，Shift 加速。</p></aside>
   <section id="designer">
     <div class="caption"><b>雙擊元件編輯事件</b><span id="size"></span></div>
     <div id="workspace">
@@ -46,10 +47,13 @@
   </aside>
 </main>
 <footer role="status" id="status">載入中…</footer>
+<script nonce="{{nonce}}" src="{{file:blocks.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:logic.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:model.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:generator.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:preview.js}}"></script>
+<script nonce="{{nonce}}" src="{{file:trace.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:composer.js}}"></script>
+<script nonce="{{nonce}}" src="{{file:project.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:app.js}}"></script>
 </body></html>

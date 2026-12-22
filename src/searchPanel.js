@@ -1,5 +1,5 @@
 'use strict';
-const {basic,scan,unchanged}=require('./library');
+const {basic,scan,unchanged,filter,terms}=require('./library');
 
 function register(vscode,media,webviewHtml,report,create=basic) {
   const ui=vscode.window;
@@ -13,7 +13,7 @@ function register(vscode,media,webviewHtml,report,create=basic) {
     const {webview:view}=current;
     const stop=new AbortController();
     const {signal}=stop;
-    let roots=[],chunks=[],hits=[],stats,engine=create(),busy=false,generation=0;
+    let highlights=[],roots=[],chunks=[],hits=[],stats,engine=create(),busy=false,generation=0;
     current.onDidDispose(()=>{
       stop.abort();
       panel=undefined;
@@ -23,7 +23,7 @@ function register(vscode,media,webviewHtml,report,create=basic) {
       if (signal.aborted) return;
       if (!waiting) lastMode=mode;
       view.postMessage({kind:'state',text,waiting,mode,action:engine.action,stats,
-        generation,results:hits.map(({part,sim})=>({label:part.label,line:part.line,
+        generation,highlights,results:hits.map(({part,sim})=>({label:part.label,line:part.line,
           end:part.end,text:part.text,sim}))});
     }
     async function handle(m) {
@@ -32,11 +32,12 @@ function register(vscode,media,webviewHtml,report,create=basic) {
         roots=[];chunks=[];hits=[];stats=undefined;engine=create();generation++;
         return send('已清除本機索引與面板選項');
       }
-      if (m.kind==='open') {
+      if (m.kind==='open'||m.kind==='copy') {
         if (!Number.isInteger(m.index) || m.generation!==generation) return;
         const part=hits[m.index]?.part;
         if (!part) return;
         if (!await unchanged(part)) return send('原檔已變更或移除，請更新索引',false,lastMode);
+        if(m.kind==='copy')return vscode.env.clipboard.writeText(part.text);
         const doc=await vscode.workspace.openTextDocument(vscode.Uri.file(part.file));
         if (doc.isDirty) return send('原檔有未儲存的變更，請先儲存並更新索引',false,lastMode);
         const range=new vscode.Range(part.line-1,0,part.end-1,doc.lineAt(part.end-1).text.length);
@@ -57,7 +58,7 @@ function register(vscode,media,webviewHtml,report,create=basic) {
         }
         if (!selected?.length) return send('尚未變更索引',false,lastMode);
         send('建立索引中…',true);
-        const data=await scan(selected,signal);
+        const data=await scan(selected,signal,m.kind==='refresh'&&!stats?.limited?chunks:[]);
         if (signal.aborted) return;
         roots=selected;hits=[];generation++;
         chunks=data.chunks;stats={...data.stats,chunks:chunks.length};
@@ -68,7 +69,9 @@ function register(vscode,media,webviewHtml,report,create=basic) {
         hits=[];generation++;
         if (!query || !chunks.length) return send('請選擇文件並輸入問題');
         send('搜尋中…',true);
-        const result=await engine.search(chunks,query,signal);
+        const t=terms(query);
+        highlights=[t.q,...t.words,...t.alternatives].slice(0,40);
+        const result=await engine.search(filter(chunks,m.facets||{}),query,signal);
         hits=result.hits.slice(0,20);
         return send(hits.length?'顯示前 '+hits.length+' 筆，共 '+result.hits.length+' 筆':'沒有符合片段，請試試其他關鍵字',false,result.mode);
       }

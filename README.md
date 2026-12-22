@@ -1,4 +1,4 @@
-# Swing Designer 1.4.0
+# Swing Designer 1.5.0
 
 繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
@@ -8,8 +8,8 @@
 
 | 版本 | 安裝檔 | 使用方式 |
 |---|---|---|
-| 普通版 Standard | `java-swing-designer-standard-1.4.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
-| 強化版 Enhanced | `java-swing-designer-enhanced-1.4.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+| 普通版 Standard | `java-swing-designer-standard-1.5.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.5.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
 兩版使用同一識別碼 `local-swing.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
@@ -34,9 +34,9 @@
 - 右側設定名稱、尺寸、位置、文字、初始值、啟用狀態及適用的可編輯選項。按 Tab 或點別處套用。字型可從 Java 邏輯字型選擇或輸入本機字型，字級 6–96、粗體、斜體。文字色與背景色可選色或輸入 `#RRGGBB`。JPanel 只設背景。實際字型與色彩依本機字型和 Swing 外觀而異。
 - Ctrl+D 複製元件（面板只複製空容器），方向鍵微調 1 px，Shift 加方向鍵移動 10 px。Delete 刪除，Ctrl+Z / Ctrl+Y 復原及重做。刪除面板也會移除子元件。
 - 支援 JLabel、JTextField、JPasswordField、JTextArea、JButton、JCheckBox、JRadioButton、JComboBox、JList、JTable、JPanel。單選按鈕用相同群組名稱互斥。選項及表頭每行一項。密碼欄不保存預設密碼。JTable 起始為空表，與文字區和清單自帶 JScrollPane。
-- 在元件屬性指定容器即可加入一層 JPanel，按新增順序使用 GridLayout 或靠左 FlowLayout。GridLayout 等分，FlowLayout 依指定寬高換行。容器內由版面管理器定位。BorderLayout、BoxLayout 可查範例，沒有視覺化編排。未提供多選對齊、分布、JTabbedPane 或 Java 反向解析。
+- 用「容器」指定巢狀 JPanel，最多 12 層。GridLayout 等分、FlowLayout 換行，BorderLayout 每個方位一個元件，BoxLayout 可水平或垂直。預覽為近似值。Ctrl 點選可套用第一個元件外觀，根層可靠左、靠上、同尺寸或水平／垂直等距。
 - 依元件可選 ActionListener（含文字欄 Enter）、ItemListener、KeyAdapter 的 keyReleased / keyTyped、DocumentListener 和視窗 WindowAdapter。實際鍵盤事件需元件取得焦點。另可設定預設按鈕、對齊和文字區換行。未組裝的事件保留 TODO。
-- 按儲存、匯出 Java。程式在設計檔旁，名稱依類別決定。已存在的 Java 不會被覆寫。請在手寫事件前完成版面，重新匯出時改類別名稱並自行合併。使用終端機在檔案目錄執行
+- 按儲存、匯出 Java。程式在設計檔旁，名稱依類別決定。同名 Java 會先開啟差異檢視，更新須再次確認。請在手寫事件前完成版面，重新匯出時改類別名稱並自行合併。使用終端機在檔案目錄執行
 
 ```sh
 javac -encoding UTF-8 MainForm.java
@@ -54,7 +54,7 @@ java MainForm
 
 - 工具列可切換「設計／並排／程式碼」。寬視窗預設並排，窄視窗可按「查看對應 Java」，並排空間不足時改為上下顯示。
 - 點畫布或元件樹，預覽會標出宣告與初始化、設定及相關事件。用行號選單跳轉，按「複製此段」或「複製全部」。程式碼區可點關聯行或變數名反查，或用上下鍵選行後按 Enter。元件樹與畫布會同步選取。
-- 預覽和匯出共用 Java 產生器。修改屬性後按 Tab 或點別處，拖曳放開後更新。預覽唯讀，不會從手寫的 Java 反推畫面，也不會覆寫現有檔案。
+- 預覽和匯出共用 Java 產生器。修改屬性後按 Tab 或點別處，拖曳放開後更新。預覽唯讀，不會從手寫的 Java 反推畫面，未經確認不替換現有檔案。
 
 ### Java 教學註解
 
@@ -88,9 +88,29 @@ java MainForm
 
 例如要計算大寫英文字母個數，可讀取文字、宣告整數、逐字元走訪，在 A 到 Z 的條件區塊內每次加 1，最後在外層顯示結果。這些步驟由你自行組裝。
 
-每個事件最多 48 步、含外層最多 5 層，不支援巢狀迴圈。字元採 Java UTF-16 char，整數遵循 Java int 溢位規則。按鍵事件需要焦點，滑鼠貼上不一定觸發。變數只在宣告後及其區塊內有效，請避開元件、類別及其他變數的名稱。參數有誤時依編號修正，未完成的草稿不能套用。既有設計檔仍為 v1，含 document 或 item 步驟的檔案請使用 1.4.0 或更新版本。
+每個事件最多 48 步、含外層最多 5 層，舊版逐字元步驟不能放進另一個迴圈。字元採 Java UTF-16 char，整數遵循 Java int 溢位規則。按鍵事件需要焦點，滑鼠貼上不一定觸發。變數只在宣告後及其區塊內有效，請避開元件、類別及其他變數的名稱。參數有誤時依編號修正，未完成的草稿不能套用。既有設計檔仍為 v1，含 document 或 item 步驟的檔案請使用 1.4.0 或更新版本。
+
+### 1.5.0 操作指南
+
+1. 從左側工具建立空白設計，加入 JTextField、JLabel，雙擊文字欄。依需要選 keyReleased、keyTyped、Action、Document、Item 或視窗關閉事件。keyTyped 可取當次字元，讀取更新後文字請用 keyReleased 或 Document。關閉事件只需在一個支援事件的元件上設定。
+2. 搜尋「設定文字」，拖到插入列或按工具箱按鈕。選目標標籤，在 String 插槽選「去空白」，再於內層選「讀取文字」和來源欄位。右側會出現 setText 與 trim。按「套用步驟」。不用輸入 Java。
+3. 拖曳步驟標題至另一個步驟前或內層插入列。也可用 Tab、方向鍵、Enter 操作下拉選單、上下移動或「工具箱插入此處」。同型別運算式可拖曳複製。跨捲動區時用「複製」「貼上」，只在目前組裝器保留。未完成時看步驟編號及可生成的前段，修正後再套用。
+4. 「專案」可新增每個視窗獨立的狀態。事件中的宣告只在區塊內有效。支援 String、char、boolean、int、long、double、BigInteger、BigDecimal、String[]、字串 List／Set。可組合條件、單一 case 與 default 的 switch、計次、逐筆、while、字串與正規表示式、數學、亂數、格式化、清單排序、去重與洗牌。集合初始為空。跨型別可先轉文字再解析。請避免無窮迴圈。
+5. 在宣告步驟使用已宣告變數組成運算式，展開「另存為可重用方法」，選一個參數並命名。回傳型別取自宣告，可在同型別插槽呼叫。方法限單一純運算式，不含元件、檔案、亂數或其他方法。可在專案改名或移除。事件選單下方能附加已儲存的事件副本，變數和引用會重新檢查。
+6. 展開「逐步測試」，輸入測試文字，按下一步觀察局部、全域與元件值。限部分文字、布林、int 與迴圈，最多 256 步、2,048 次運算。停止可重設。此功能不執行 Java、檔案、資料庫或正規表示式。其他功能請實際編譯測試。
+
+### 專案、測試與匯出安全
+
+- 「專案」的 ui 只輸出介面，both 同時產生查詢，only 只輸出命令列 JDBC。切換會保留已套用的設定與步驟。ui 暫停查詢，only 略過介面。資料庫請用相對檔名，驅動與測試資料每次自行選取，不保存本機絕對路徑或密碼。
+- 選 both 或 only，填寫檔名，按「讀取測試副本的表格與欄位」並選擇可信任的 JDK 根目錄、下方五個 JAR 的目錄與獨立測試副本。檢查內容後確認，展開資料表、勾選欄位，按「使用」。只讀取結構供選擇。支援一張表、一個選填文字參數、DISTINCT、單欄遞增排序。欄名以逗號分隔。LIKE 的萬用字元請自行加入 %。不支援聯結、更新或連結表。
+- both 在事件加入「執行查詢」，指定參數和目標。JTable 顯示整列，JComboBox、JList 取第一欄，JLabel 顯示首筆首欄。only 讀第一個命令列參數，未提供時傳空字串。Windows 手動編譯含查詢的 MainForm 可使用 `javac -encoding UTF-8 -cp ".;driver\*" MainForm.java` 和 `java -Djava.io.tmpdir=. -cp ".;driver\*" MainForm`。其他系統請將 classpath 分隔符改為冒號。
+- 可信任的本機工作區按「編譯執行」，選 JDK 11+ 並確認執行。以 --release 8、-proc:none 編譯生成檔，診斷會附上可定位的元件、事件與步驟。資料使用新暫存目錄中的測試副本（每檔最多 64 MiB）。可在 VS Code 終止工作，結束後手動刪除顯示的暫存目錄。請只使用可信任的設計、JDK、驅動與合成資料，實際執行沒有安全沙箱或自動逾時。檔案和查詢會同步執行，大量資料可能使介面暫停。
+- UTF-8 讀寫限工作目錄中的 .txt 或 .csv 檔名。「寫入」會清空該檔再寫，「追加」保留舊內容。自行執行匯出檔時會使用實際工作目錄，請另備副本。Java 同名檔會先開差異檢視。可取消、另存至其他資料夾，或再次確認後將原檔移入旁邊的 .backup-* 目錄，再建立新檔。更新替換整份 Java，不自動合併手寫內容。遇到外部修改請重新比對。
+
 
 ## 二、離線知識庫
+
+本機檢索新增 BM25、英數前綴、CamelCase、點號、中文二／三字詞與人工同義詞，顯示命中片段並可複製。可依檔名、類型、含中文／英文、主題、元件或事件篩選。主題等文字條件比對片段原文。更新時重用未變更片段。
 
 **Java 離線速查** 內建 40 則教學範例，含 38 則 Java、1 則 SQL、1 則 CMD。可依分類、名稱或多個關鍵字搜尋。按「複製程式碼」或在旁邊可見的 .java 檔或未命名 Java 分頁放置單一游標後插入。沒有反白文字時才允許插入，SQL / CMD 限複製。完整程式放在空白 Main.java，片段須依說明補齊變數和 import。寫檔及資料庫修改範例請先在副本測試。
 
@@ -136,3 +156,5 @@ java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
 使用 Node.js 18+、JDK 17+。執行 `npm test`，再以 `npm ci --ignore-scripts` 安裝開發用 jsdom 並執行 `npm run test:webview`。建置時用 `npm run build:editions`，分別在 dist/standard 和 dist/enhanced 執行 `vsce package --no-dependencies --skip-license` 並指定不同的 `--out` 路徑。
 
 測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。組裝器測試會執行編譯後的無頭 Swing 事件。工具清單註冊、五項點選和介面流程使用 jsdom 與模擬 VS Code API，不能取代活動列主題顯示、原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。
+
+設定 TEST_DRIVER 為五個可信任測試 JAR 所在目錄可加跑 28 個從空白設計開始的合成案例和結構讀取、純 JDBC 啟動。Chromium 測試需 Python Playwright，設定 CHROMIUM 為可執行檔後執行 python3 scripts/chromium.py <安裝目錄>。未測原生 Windows、JDK 8 或低階 CPU。合成案例只驗證關鍵行為。新功能需 1.5.0，請先備份舊檔。

@@ -2,12 +2,12 @@
 const host=acquireVsCodeApi();
 const $=id=>document.getElementById(id);
 for(const kind of ['folder','files','refresh','clear']) $(kind).onclick=()=>{
-  if (kind==='clear') $('query').value='';
+  if (kind==='clear') { $('query').value='';for(const f of $('facets').children)f.value='' }
   host.postMessage({kind});
 };
 document.querySelector('form').onsubmit=e=>{
   e.preventDefault();
-  host.postMessage({kind:'search',query:$('query').value});
+  host.postMessage({kind:'search',query:$('query').value,facets:Object.fromEntries([...$('facets').children].map(x=>[x.id,x.value]))});
 };
 window.addEventListener('message',({data:m})=>{
   if (m.kind!=='state') return;
@@ -39,7 +39,16 @@ window.addEventListener('message',({data:m})=>{
       card.append(score);
     }
     const pre=document.createElement('pre');
-    pre.textContent=hit.text;
+    const copy=document.createElement('button');
+    copy.textContent='複製片段';copy.onclick=()=>host.postMessage({kind:'copy',generation:m.generation,index});card.append(copy);
+    const keys=(m.highlights||[]).filter(Boolean).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&'));
+    let offset=0;
+    if(keys.length)for(const match of hit.text.matchAll(new RegExp(keys.join('|'),'gi'))){
+      pre.append(hit.text.slice(offset,match.index));
+      const mark=document.createElement('mark');mark.textContent=match[0];pre.append(mark);
+      offset=match.index+match[0].length;
+    }
+    pre.append(hit.text.slice(offset));
     card.append(pre);
     $('results').append(card);
   });

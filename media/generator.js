@@ -1,6 +1,6 @@
 'use strict';
 (function(root) {
-const {validate,logic} = typeof module!=='undefined'?require('./model'):root.SwingModel;
+const {validate,logic,identifier} = typeof module!=='undefined'?require('./model'):root.SwingModel;
 
 // Escape Java source controls, literal backslashes and isolated UTF-16 surrogates.
 function quote(text = '') {
@@ -17,7 +17,7 @@ function constructor(c) {
     case 'JList': return 'new JList<>(' + items() + ')';
     case 'JPasswordField': return 'new JPasswordField()';
     case 'JComboBox': return 'new JComboBox<>(' + items() + ')';
-    case 'JPanel': return c.layout==='FlowLayout'?'new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 6))':'new JPanel(new GridLayout(0, ' + c.columns + ', 6, 6))';
+    case 'JPanel': if(c.layout==='BorderLayout')return 'new JPanel(new java.awt.BorderLayout(6, 6))'; if(c.layout?.startsWith('Box'))return 'new JPanel()'; return c.layout==='FlowLayout'?'new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 6))':'new JPanel(new GridLayout(0, ' + c.columns + ', 6, 6))';
     default: return 'new ' + c.type + '(' + quote(c.text) + ')';
   }
 }
@@ -35,7 +35,7 @@ function setupHint(c) {
   if (c.parent) hints.push('交由 '+c.parent+' 排列');
   else hints.push('以 setBounds 設定位置與大小');
   if (['JTextArea','JTable','JList'].includes(c.type)) hints.push('外層加上捲動窗格');
-  if (c.type==='JPanel') hints.push(c.layout==='FlowLayout'?'由左至右排列，空間不足時換行':'將子元件排成 '+c.columns+' 欄等大格子');
+  if (c.type==='JPanel') hints.push(c.layout&&c.layout!=='GridLayout'?c.layout:'將子元件排成 '+c.columns+' 欄等大格子');
   if (c.type==='JRadioButton') hints.push('加入互斥的 ButtonGroup');
   if (c.defaultButton) hints.push('設為視窗的預設按鈕');
   if (c.wrap) hints.push('開啟自動換行');
@@ -59,10 +59,19 @@ function preview(design) {
     for (const part of parts) for (const text of part.split('\n'))
       rows.push(text && context ? {...context,text} : {text});
   }
+  if(design.database?.mode==='only'){
+    emit('public class '+className+' {',logic.blocks.database(design.database),
+      '    public static void main(String[] args) throws java.sql.SQLException {',
+      '        _query(args.length == 0 ? "" : args[0]);','    }','}','');
+    return {rows,source:rows.map(row=>row.text).join('\n')};
+  }
   emit('import java.awt.Dimension;', 'import java.awt.GridLayout;',
     'import java.awt.event.ActionEvent;', 'import javax.swing.*;', '',
     'public class ' + className + ' extends JFrame {',
     '    private static final long serialVersionUID = 1L;');
+  for(const method of logic.blocks.methods(design,identifier))emit('',method);
+  if(design.database?.mode==='both')emit(logic.blocks.database(design.database));
+  if(design.state?.length)emit('    private static final class _State {',...logic.blocks.globals(design,identifier),'    }','    private final _State _state = new _State();');
   const body = line => emit('        ' + line);
   function note(text,depth=2) {
     if (design.teachingComments!==false) emit('    '.repeat(depth)+'// '+text);
@@ -84,6 +93,8 @@ function preview(design) {
   body('JPanel _root = new JPanel(null);');
   body('setContentPane(_root);');
   body('_root.setPreferredSize(new Dimension(' + width + ', ' + height + '));');
+  for(const c of components) if(c.layout?.startsWith('Box'))
+    body(c.name+'.setLayout(new javax.swing.BoxLayout('+c.name+', javax.swing.BoxLayout.'+c.layout.slice(-1)+'_AXIS));');
   const groups = new Map();
   const bindings = [];
   for (const c of components) {
@@ -131,23 +142,24 @@ function preview(design) {
       body(groups.get(c.group) + '.add(' + c.name + ');');
     }
     if (!c.parent) body(view + '.setBounds(' + [c.x,c.y,c.w,c.h].join(', ') + ');');
-    else if (components.find(p=>p.name===c.parent).layout==='FlowLayout')
+    else if (['FlowLayout','BorderLayout','BoxLayout.X','BoxLayout.Y'].includes(components.find(p=>p.name===c.parent).layout))
       body(view+'.setPreferredSize(new Dimension('+c.w+', '+c.h+'));');
-    body((c.parent || '_root') + '.add(' + view + ');');
+    const region=components.find(p=>p.name===c.parent)?.layout==='BorderLayout'?', java.awt.BorderLayout.'+(c.region||'CENTER'):'';
+    body((c.parent || '_root') + '.add(' + view + region+');');
     section(c.name,'event');
     const listeners=[];
     if (c.itemEvent && !c.logic?.item) listeners.push('ItemListener');
-    if ((c.keyEvent && !c.logic?.keyReleased) || c.keyTyped) listeners.push('KeyAdapter');
+    if ((c.keyEvent && !c.logic?.keyReleased) || (c.keyTyped && !c.logic?.keyTyped)) listeners.push('KeyAdapter');
     if (c.documentEvent && !c.logic?.document) listeners.push('DocumentListener');
     if (c.action && !c.logic?.action) listeners.push('ActionListener');
     if (listeners.length) note('為 '+name+' 註冊 '+listeners.join('、')+'，將事件交給下方的方法處理');
     if (c.itemEvent && !c.logic?.item) body(name+'.addItemListener(this::onItem_'+name+');');
     bindings.push(...logic.programs(design,c));
     const keyStub=c.keyEvent && !c.logic?.keyReleased;
-    if (keyStub || c.keyTyped) {
+    if (keyStub || (c.keyTyped && !c.logic?.keyTyped)) {
       body(name+'.addKeyListener(new java.awt.event.KeyAdapter() {');
       if (keyStub) body('    @Override public void keyReleased(java.awt.event.KeyEvent event) { onKey_'+name+'(event); }');
-      if (c.keyTyped) body('    @Override public void keyTyped(java.awt.event.KeyEvent event) { onTyped_'+name+'(event); }');
+      if ((c.keyTyped && !c.logic?.keyTyped)) body('    @Override public void keyTyped(java.awt.event.KeyEvent event) { onTyped_'+name+'(event); }');
       body('});');
     }
     if (c.documentEvent && !c.logic?.document) {
@@ -181,6 +193,8 @@ function preview(design) {
   for (const binding of bindings) {
     section(binding.owner,'event',binding.refs);
     emit('',binding.method);
+    const start=rows.length-binding.method.split('\n').length+binding.offset;
+    binding.positions.forEach((step,i)=>{if(step)Object.assign(rows[start+i],{step,event:binding.event})});
   }
   function stub(c,event,signature,todo) {
     section(c.name,'event');
@@ -194,7 +208,7 @@ function preview(design) {
   for (const c of components) {
     if (c.itemEvent && !c.logic?.item)
       stub(c,'item','onItem_'+c.name+'(java.awt.event.ItemEvent event)','選項改變時處理');
-    if (c.keyTyped)
+    if ((c.keyTyped && !c.logic?.keyTyped))
       stub(c,'keyTyped','onTyped_'+c.name+'(java.awt.event.KeyEvent event)','輸入字元時處理');
     if (c.keyEvent && !c.logic?.keyReleased)
       stub(c,'keyReleased','onKey_'+c.name+'(java.awt.event.KeyEvent event)','放開按鍵時處理');

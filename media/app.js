@@ -21,7 +21,7 @@ function current() {
 }
 function restoreEdit(from, to) {
   if (!design || !from.length || drag) return;
-  const before = design;
+  multi.clear();const before = design;
   to.push({design,selected});
   ({design,selected} = from.pop());
   host.postMessage({kind:'edit', before, design});
@@ -52,13 +52,14 @@ function change(update, rebuild = true) {
 function editEvent() {
   const c=current();
   if (!c || !SwingModel.logic.available(c).length || $('composer')) return;
-  SwingComposer.open(design,c,next=>change(()=>{
+  SwingComposer.open(design,c,(next,methods)=>change(()=>{
+    if(methods.length)design.methods=methods;
     design.components[design.components.indexOf(c)]=next;
   }),()=>$('save').click());
 }
 function select(name) {
   if (!design) return;
-  selected = name;
+  multi.clear();selected = name;
   render();
   SwingPreview.reveal();
   canvas.focus({preventScroll:true});
@@ -66,7 +67,9 @@ function select(name) {
 function remove() {
   if (!current()) return;
   change(() => {
-    design.components = design.components.filter(c => c.name !== selected && c.parent !== selected);
+    const removed=new Set([selected]);
+    for(let i=0;i<12;i++)for(const c of design.components)if(removed.has(c.parent))removed.add(c.name);
+    design.components=design.components.filter(c=>!removed.has(c.name));
     selected = '';
   });
 }
@@ -110,7 +113,7 @@ function add(type,x,y) {
     if (type === 'JComboBox' || type==='JList') c.items = ['選項 1','選項 2'];
     if (type === 'JTable') c.items = ['欄位 A','欄位 B','欄位 C'];
     design.components.push(c);
-    selected = c.name;
+    multi.clear();selected = c.name;
   });
   canvas.focus({preventScroll:true});
 }
@@ -165,9 +168,10 @@ function widget(c,parent) {
   const el = node('div',parent);
   el.dataset.name = c.name;
   el.title = c.type + ' · ' + c.name;
-  el.className = 'widget ' + c.type + (c.name === selected ? ' selected' : '');
+  el.className = 'widget ' + c.type + (c.name === selected || multi.has(c.name) ? ' selected' : '');
   if (!c.parent) rect(el,c);
-  else if (parent.classList.contains('flow')) {
+  else if(parent.classList.contains('border'))el.style.gridArea=c.region||'CENTER';
+  else if (parent.classList.contains('flow')||parent.classList.contains('box')) {
     el.style.width=c.w+'px'; el.style.height=c.h+'px';
   }
   if (c.defaultButton) el.style.boxShadow='inset 0 0 0 2px #1477df';
@@ -190,6 +194,12 @@ function widget(c,parent) {
     if (c.layout==='FlowLayout') el.classList.add('flow');
     el.style.gridTemplateColumns = 'repeat(' + c.columns + ',minmax(0,1fr))';
     el.style.gridAutoRows = 'minmax(0,1fr)';
+    if(c.layout==='BorderLayout'){
+      el.classList.add('border');el.style.gridTemplateColumns='auto 1fr auto';
+    }
+    if(c.layout?.startsWith('Box')){
+      el.classList.add('box');el.style.flexDirection=c.layout.endsWith('X')?'row':'column';
+    }
     if (!children.length) el.textContent = c.name;
     children.forEach(child => widget(child,el));
   } else if (c.type === 'JTable') {
@@ -215,6 +225,8 @@ function widget(c,parent) {
     e.stopPropagation();
     if (e.button !== 0 || drag) return;
     e.preventDefault();
+    if(e.ctrlKey||e.metaKey)return toggleGroup(c);
+    multi.clear();
     if (c.parent) {select(c.name);tap(c,e);return;}
     // Blurring an edited property can rebuild every widget during this event.
     const index = design.components.indexOf(c);
@@ -294,6 +306,10 @@ function properties(c) {
         }
         selected = v;
       }
+      if(key==='parent' && design.components.find(x=>x.name===v)?.layout==='BorderLayout')
+        c.region=['CENTER','NORTH','WEST','EAST','SOUTH'].find(r=>!design.components.some(x=>x.parent===v&&(x.region||'CENTER')===r));
+      if(key==='layout' && v==='BorderLayout')
+        design.components.filter(x=>x.parent===c.name).forEach((x,i)=>x.region=['CENTER','NORTH','WEST','EAST','SOUTH'][i]);
       if (key === 'parent' && !v) {
         delete c.parent;
         fit(c);
@@ -310,7 +326,7 @@ function properties(c) {
     field('WindowAdapter · 關閉 ','windowEvent','checkbox');
     return;
   }
-  node('strong',box,c.type);
+  node('strong',box,c.type);groupTools(box,c);
   if (SwingModel.logic.available(c).length) {
     const compose=node('button',box,c.logic?'編輯事件步驟':'組裝事件邏輯');
     compose.id='compose';
@@ -322,18 +338,20 @@ function properties(c) {
   view.id='view-java';
   view.onclick=()=>SwingPreview.mode(window.innerWidth<660?'code':'split');
   SwingPreview.guide(box,c);
-  if (c.type !== 'JPanel') field('容器','parent','select', [['','JFrame'], ...design.components
-    .filter(item => item.type === 'JPanel').map(p => [p.name,p.name])]);
+  field('容器','parent','select', [['','JFrame'], ...design.components
+    .filter(item => item.type === 'JPanel'&&item!==c).map(p => [p.name,p.name])]);
+  if(design.components.find(x=>x.name===c.parent)?.layout==='BorderLayout')
+    field('方位','region','select',['CENTER','NORTH','WEST','EAST','SOUTH'].map(r=>[r,r])).value=c.region||'CENTER';
   if (!c.parent) {
     for (const [key,title] of Object.entries({x:'X',y:'Y',w:'寬',h:'高'})) field(title,key,'number');
-  } else if (design.components.find(item=>item.name===c.parent).layout==='FlowLayout') {
+  } else if (design.components.find(item=>item.name===c.parent).layout!=='GridLayout' && design.components.find(item=>item.name===c.parent).layout) {
     field('寬','w','number'); field('高','h','number');
   } else node('small',box,'GridLayout 自動排列');
   if (types[c.type].length > 2) field('文字','text',c.type === 'JTextArea' ? 'textarea':'text');
   if (c.items) field(c.type === 'JTable' ? '欄名（每行一個）':'選項（每行一個）','items','textarea');
   if (c.type === 'JPanel') {
-    field('配置','layout','select',[['GridLayout','GridLayout'],['FlowLayout','FlowLayout']]).value=c.layout||'GridLayout';
-    if (c.layout!=='FlowLayout') field('格線欄數','columns','number');
+    field('配置','layout','select',['GridLayout','FlowLayout','BorderLayout','BoxLayout.X','BoxLayout.Y'].map(x=>[x,x])).value=c.layout||'GridLayout';
+    if (!c.layout||c.layout==='GridLayout') field('格線欄數','columns','number');
   }
   if (c.type === 'JRadioButton') field('互斥群組','group');
   if (['JRadioButton','JCheckBox'].includes(c.type)) field('初始勾選 ','selected','checkbox');
@@ -419,16 +437,18 @@ function render(rebuild = true) {
     const button = node('button',tree,caption);
     button.classList.toggle('active',name === selected);
     button.title = caption;
-    button.onclick = () => select(name);
+    button.onclick = e => name&&(e.ctrlKey||e.metaKey)?toggleGroup(design.components.find(c=>c.name===name)):select(name);
   }
   branch('', 'JFrame · ' + design.className);
   for (const item of design.components.filter(item => !item.parent)) {
     widget(item,canvas);
     branch(item.name,'　' + item.name);
-    if (item.type === 'JPanel') {
-      for (const child of design.components.filter(child => child.parent === item.name))
-        branch(child.name,'　　↳ ' + child.name);
+    function descendants(parent,indent){
+      for(const child of design.components.filter(x=>x.parent===parent)){
+        branch(child.name,indent+'↳ '+child.name);descendants(child.name,indent+'　')
+      }
     }
+    descendants(item.name,'　　');
   }
   if (rebuild) {
     properties(c);
@@ -449,7 +469,8 @@ $('snap').onchange = () => design && render();
 $('title').onclick = () => select('');
 $('undo').onclick = () => restoreEdit(undo,redo);
 $('redo').onclick = () => restoreEdit(redo,undo);
-for (const kind of ['save','export']) $(kind).onclick = () => {
+$('project').onclick=()=>design&&projectSettings(design,d=>change(()=>{design=d}));
+for (const kind of ['save','export','run']) $(kind).onclick = () => {
   if (design) host.postMessage({kind,design});
 };
 document.addEventListener('keydown', e => {
@@ -485,7 +506,8 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('message', e => {
   const m = e.data;
-  if (m.kind==='load' || m.kind==='invalid') SwingComposer.close();
+  if(m.kind==='schema')$('settings')?.showSchema(m.data);
+  if (m.kind==='load' || m.kind==='invalid') {SwingComposer.close();$('settings')?.remove();multi.clear()}
   if (m.kind === 'load') {
     design = validate(m.design);
     $('save').disabled = $('export').disabled = false;

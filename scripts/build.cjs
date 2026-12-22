@@ -5,11 +5,11 @@ const root=path.resolve(__dirname,'..');
 const pkg=require('../package.json');
 // A fixed allowlist keeps private workspace files and weights out of both packages.
 const shared=[
-  'src/sidebar.js','media/swing-designer.svg',
+  'src/runner.js','src/RunDesign.java','src/sidebar.js','media/swing-designer.svg',
   'src/extension.js','src/generator.js','src/export.js','src/reference.js','src/reference.json',
   'src/access.js','src/AccessInfo.java','src/library.js','src/searchPanel.js',
   'media/generator.js','media/preview.js','media/preview.css',
-  'media/app.js','media/logic.js','media/composer.js','media/composer.css','media/model.js','media/style.css','media/index.html',
+  'media/trace.js','media/blocks.js','media/project.js','media/app.js','media/logic.js','media/composer.js','media/composer.css','media/model.js','media/style.css','media/index.html',
   'media/reference.js','media/reference.css','media/reference.html',
   'media/access.js','media/access.html','media/library.html','media/library.js','media/library.css',
   'examples/EditorForm.swing.json','examples/Enrollment.swing.json','examples/Records.swing.json'

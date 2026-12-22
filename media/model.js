@@ -28,7 +28,7 @@
   }
   const logic=(typeof module!=='undefined'?require('./logic'):root.SwingLogic).create(identifier,actions);
   function validate(d) {
-    fields(d, ['version','className','title','width','height','components','windowEvent','teachingComments']);
+    fields(d, ['version','className','title','width','height','components','windowEvent','teachingComments','state','database','methods']);
     check(d.teachingComments===undefined || typeof d.teachingComments==='boolean','教學註解開關需為布林值');
     check(d.windowEvent===undefined || typeof d.windowEvent==='boolean','視窗事件格式錯誤');
     check(Array.isArray(d.components) && d.components.length<=150,'最多 150 個元件');
@@ -43,10 +43,11 @@
     const panels = new Set(), selectedGroups=new Set();
     for (const c of d.components) {
       check(c && typeof c.type === 'string' && Object.hasOwn(types, c.type), '無法辨識的 Swing 元件');
-      const keys = ['type','name','x','y','w','h','parent'];
+      const keys = ['type','name','x','y','w','h','parent','region'];
+      check(c.region===undefined||['NORTH','WEST','CENTER','EAST','SOUTH'].includes(c.region),'無效的方位');
       keys.push('enabled','background','keyEvent');
-      keys.push('keyTyped','logic');
-      const flags=['enabled','keyEvent','keyTyped'];
+      keys.push('keyTyped','logic','closing');
+      const flags=['closing','enabled','keyEvent','keyTyped'];
       if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) {
         keys.push('itemEvent');flags.push('itemEvent');
       }
@@ -85,9 +86,8 @@
       names.add(c.name);
       if (c.type === 'JPanel') {
         keys.push('columns','layout');
-        check(c.layout===undefined || ['GridLayout','FlowLayout'].includes(c.layout),'不支援的面板配置');
+        check(c.layout===undefined || ['GridLayout','FlowLayout','BorderLayout','BoxLayout.X','BoxLayout.Y'].includes(c.layout),'不支援的面板配置');
         number(c.columns, 1, 12, '面板欄數');
-        check(!c.parent, '不支援面板巢狀排列');
         panels.add(c.name);
       }
       if (types[c.type].length > 2) {
@@ -118,15 +118,32 @@
       number(c.y, 0, c.parent ? 2000 : d.height - c.h, 'Y（請確認元件未超出畫布）');
     }
     for (const c of d.components) check(c.parent === undefined || panels.has(c.parent), '容器必須是已存在的 JPanel');
+    const regions=new Set(),byName=new Map(d.components.map(c=>[c.name,c]));
+    for(const c of d.components){
+      let p=c,depth=0;
+      while(p.parent){check(++depth<=12,'容器循環或超過 12 層');p=byName.get(p.parent)}
+      if(byName.get(c.parent)?.layout==='BorderLayout'){
+        const id=c.parent+':'+(c.region||'CENTER');
+        check(!regions.has(id),'BorderLayout 方位重複，請改選空位');regions.add(id);
+      }
+    }
+    if(d.database!==undefined)logic.blocks.database(d.database);
+    if(d.state!==undefined)check(Array.isArray(d.state),'狀態應為清單');
+    logic.blocks.globals(d,identifier);logic.blocks.methods(d,identifier);
+    check(d.components.filter(c=>c.logic?.closing).length<=1,'只需選一個元件組裝視窗關閉事件');
     for (const c of d.components) logic.programs(d,c);
     // setText synchronously fires the target's DocumentListener, including indirect writes.
     const pending=new Set(), checked=new Set();
-    const programs=new Map(d.components.map(c=>[c.name,c.logic?.document]));
+    const programs=new Map(d.components.map(c=>[c.name,[c.logic?.document,c.logic?.item,c.type==='JComboBox'&&c.logic?.action].filter(Boolean).flat()]));
     function follow(name) {
       if (!programs.get(name) || checked.has(name)) return;
       check(!pending.has(name),'DocumentListener 循環回寫「'+name+'」，請改用其他目的元件');
       pending.add(name);
-      logic.walk(programs.get(name),step=>{if (step.op==='show') follow(step.target);});
+      logic.walk(programs.get(name),step=>{if (step.op==='show') follow(step.target);
+        if (step.op==='output') follow(step.text);
+        if (step.op==='append') follow(step.area);
+        if (step.op==='select') follow(step.check);
+        if (step.op==='query') follow(step.results);});
       pending.delete(name);
       checked.add(name);
     }
@@ -134,7 +151,7 @@
     check(JSON.stringify(d).length <= 350000, '設計資料過大，請減少文字或項目');
     return d;
   }
-  const api = {types, actions, validate, logic,
+  const api = {types, actions, validate, logic,identifier,
     blank: () => ({version:1, className:'MainForm', title:'我的視窗', width:600, height:360, components:[]}),
     encode: d => JSON.stringify(validate(d), null, 2) + '\n',
     decode: s => validate(JSON.parse(s.replace(/^\uFEFF/, '')))};

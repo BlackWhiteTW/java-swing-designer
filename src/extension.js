@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const model = require('../media/model');
-const {exportNew} = require('./export');
+const {reviewed} = require('./export');
 const editor = 'swingDesigner.editor';
 
 function local(uri) {
@@ -103,11 +103,17 @@ async function resolve(document, panel, media) {
   async function handle(message) {
     const {kind, design} = message;
     if (kind === 'ready') return refresh();
+    if(kind==='schema'){
+      const ext=message.format==='mdb'?'mdb':'accdb';
+      const job={className:'AccessInfo',components:[],database:{file:'sample.'+ext}};
+      void require('./runner').start(vscode,job,true).then(data=>post({kind:'schema',data}),e=>{post({kind:'schema'});report(e)});
+      return
+    }
     if (kind === 'copyJava' && typeof message.text==='string' && message.text.length<=4000000) {
       await vscode.env.clipboard.writeText(message.text);
       return post({kind:'status',text:'已複製 Java 程式碼'});
     }
-    if (!['edit','save','export'].includes(kind)) return;
+    if (!['edit','save','export','run'].includes(kind)) return;
     const current = model.encode(read());
     if (current !== model.encode(kind === 'edit' ? message.before : design)) {
       throw new Error('文件已變更，已重新讀取最新內容。');
@@ -126,7 +132,13 @@ async function resolve(document, panel, media) {
     if (document.isDirty && !await document.save()) throw new Error('設計未儲存，已停止操作');
     if (model.encode(read()) !== current) throw new Error('文件已變更，請重試');
     if (kind === 'save') return post({kind:'status', text:'已儲存 ' + path.basename(file)});
-    const target = await exportNew(path.dirname(file), design);
+    if(kind==='run'){
+      const dir=await require('./runner').start(vscode,design);
+      if(dir)post({kind:'status',text:'測試目錄（結束後可刪除） '+dir});
+      return
+    }
+    const target=await reviewed(vscode,path.dirname(file),design);
+    if(!target)return;
     post({kind:'status', text:'已匯出 ' + path.basename(target)});
     await vscode.window.showTextDocument(vscode.Uri.file(target), {preview:false});
   }

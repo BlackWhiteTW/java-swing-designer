@@ -700,3 +700,358 @@ for (const teaching of [true,false]) test('comments '+teaching+' · sidebar → 
   assert.deepEqual(errors,[]);
   panel.dispose();
 });
+
+// Optional integration suite. The directory must contain trusted public test dependencies.
+// Every case starts with the registered sidebar command, without a supplied design.
+if (process.env.TEST_DRIVER)
+  test('28 blank designs → DOM slots → save/reopen → export → Java EDT + synthetic Access', async () => {
+    const { execFileSync } = require('node:child_process');
+    if (!sidebar) await activate();
+    const cwd = fs.mkdtempSync(path.join(dir, '合成 介面-'));
+    const sources = [];
+    const n = (v) => ['litint', String(v)],
+      s = (v) => ['litString', v],
+      x = ['text', 'entry'],
+      num = ['parseint', x],
+      d = ['parsedouble', x];
+    const disp = (value, t = 'int') => ['output', 'result', ['str' + t, value]];
+    const paired = (op, t) => disp([op + t, ['parse' + t, x], ['parse' + t, ['text', 'operand']]], t);
+    const csv = ['list', ['split', x, s(',')]],
+      v = ['varList', 'value'],
+      load = ['load', '範例 data.txt'];
+    const cases = [
+      [paired('add', 'int')],
+      [paired('subtract', 'long')],
+      [paired('multiply', 'BigInteger')],
+      [paired('divide', 'BigDecimal')],
+      [['assign', 'value1', ['addint', ['varint', 'value1'], num]], disp(['varint', 'value1'])],
+      [
+        ['write', '範例 data.txt', ['join', s('User:'), x]],
+        ['output', 'result', ['lines', s(''), load]],
+      ],
+      [
+        [
+          'output',
+          'result',
+          [
+            'format',
+            s('0.00'),
+            ['dividedouble', d, ['pow', ['parsedouble', ['text', 'operand']], ['litdouble', '2']]],
+          ],
+        ],
+      ],
+      [disp(['remainderint', num, n(3)])],
+      [
+        ['let', 'int', ['random', n(10)]],
+        [
+          'output',
+          'result',
+          [
+            'pick',
+            ['gtint', num, ['varint', 'value']],
+            s('high'),
+            ['pick', ['eqint', num, ['varint', 'value']], s('same'), s('low')],
+          ],
+        ],
+      ],
+      [['read', 'entry'], ['int'], ['each'], ['range'], ['add'], ['show']],
+      [
+        ['appendFile', '追加 file.txt', x],
+        ['output', 'result', ['lines', s(''), ['load','追加 file.txt']]],
+      ],
+      [
+        ['let', 'List', ['entries', ['unique', csv]]],
+        ['shuffle', 'value'],
+        ['output', 'result', ['lines', s(''), v]],
+      ],
+      [
+        ['let', 'int', ['random', n(3)]],
+        ['let', 'int', ['remainderint', ['addint', ['subtractint', num, ['varint', 'value']], n(3)], n(3)]],
+        [
+          'output',
+          'result',
+          [
+            'join',
+            ['strint', ['varint', 'value']],
+            [
+              'pick',
+              ['eqint', ['varint', 'value2'], n(0)],
+              s('draw'),
+              ['pick', ['eqint', ['varint', 'value2'], n(1)], s('win'), s('lose')],
+            ],
+          ],
+        ],
+      ],
+      [
+        [
+          'output',
+          'result',
+          ['pick', ['selected', 'include'], ['strint', ['multiplyint', num, n(4)]], s('0')],
+        ],
+      ],
+      [
+        ['output', 'result', ['at', csv, ['varint', 'value1']]],
+        ['assign', 'value1', ['remainderint', ['addint', ['varint', 'value1'], n(1)], ['size', csv]]],
+      ],
+      [disp(['multiplydouble', ['subtractdouble', d, ['litdouble', '3']], ['litdouble', '5']], 'double')],
+      [['output', 'result', ['replace', ['trim', x], s(':'), s('-')]]],
+      ...Array.from({ length: 8 }, () => [['query', 'result', x]]),
+      [['output', 'result', ['regex', x, s('[^0-9]'), s('')]]],
+      [
+        ['let', 'List', csv],
+        ['sort', 'value'],
+        ['output', 'result', ['lines', s('/'), v]],
+      ],
+      [['write', '清單 file.txt', ['lines', s('\n'), ['entries', ['unique', csv]]]], disp(['size', ['load','清單 file.txt']])],
+    ];
+    assert.equal(cases.length, 28);
+    for (const [i, program] of cases.entries()) {
+      const id = i + 1,
+        name = 'Sample' + id,
+        db = id >= 18 && id <= 25;
+      const designFile = path.join(cwd, name + '.swing.json');
+      api.window.showSaveDialog = async () => uri(designFile);
+      api.window.showOpenDialog = async () => [uri(designFile)];
+      api.window.showTextDocument = async (resource) => assert.equal(path.dirname(resource.fsPath), cwd);
+      await clickTool('建立 Swing 設計');
+      await wait(() => $('#prop-className'));
+      assert.equal($('#canvas').children.length, 0);
+      fill('#prop-className', name);
+      if (id === 5 || id === 15 || db) {
+        $('#project').click();
+        const field = (k, val) => fill('#settings [data-key="' + k + '"]', val);
+        if (db) {
+          field('mode', 'both');
+          field('file', '資料 sample.accdb');
+          field('columns', id === 18 ? 'Name,Qty' : 'Name');
+          if ([19, 20, 21, 23, 24, 25].includes(id)) field('filter', 'Name');
+          if ([20, 21, 23].includes(id)) field('operator', 'LIKE');
+          if (id === 22) {
+            $('#settings [data-key="distinct"]').click();
+            field('order', 'Name');
+          }
+        } else
+          [...win.document.querySelectorAll('#settings button')]
+            .find((b) => b.textContent.includes('狀態變數'))
+            .click();
+        assert(!$('#settings .primary').disabled, $('#settings').textContent);
+        $('#settings .primary').click();
+      }
+      const widget = (t, k) => {
+        $('#palette button[title="' + t + '"]').click();
+        fill('#prop-name', k);
+      };
+      widget(
+        { 18: 'JTable', 19: 'JTable', 20: 'JComboBox', 21: 'JList', 22: 'JTable', 25: 'JTable' }[id] ||
+          'JLabel',
+        'result',
+      );
+      if (id < 5 || id === 7) {
+        widget('JTextField', 'operand');
+        fill('#prop-text', '2');
+      }
+      if (id === 14) {
+        widget('JCheckBox', 'include');
+        $('#prop-selected').click();
+      }
+      widget('JTextField', 'entry');
+      if (id === 5) {
+        widget('JButton', 'digit');
+        fill('#prop-text', '4');
+        $('#compose').click();
+        $('.toolbox [data-kind=output]').click();
+        fill('.logic-step [data-field=text]', 'entry');
+        fill('.slot select', 'join');
+        const child = (k) => '.slot > .slot:nth-last-child(' + k + ') ';
+        fill(child(2) + 'select', 'text');
+        fill(child(2) + '[data-arg]', 'entry');
+        fill(child(1) + 'select', 'text');
+        fill(child(1) + '[data-arg]', 'digit');
+        $('#composer [data-action=apply]').click();
+        assert(!$('#composer'));
+      }
+      if (id === 19) {
+        widget('JComboBox', 'choice');
+        fill('#prop-items', 'Amber\nBlue');
+      }
+      const key = [8, 10, 23].includes(id);
+      if (!key && id !== 19) widget('JButton', 'go');
+      $('#compose').click();
+      assert.equal($('#logic-event').value, key ? 'keyReleased' : 'action');
+      if (id === 19) fill('#logic-event', 'item');
+      const set = (parent, value, kind = 'change') => {
+        assert(parent, 'missing field ' + value + ' in ' + id);
+        parent.value = value;
+        assert.equal(parent.value, value, 'unavailable slot ' + value + ' in ' + id);
+        parent.dispatchEvent(new win.Event(kind));
+      };
+      function slot(find, [op, ...args]) {
+        set(find().querySelector(':scope > label > select'), op);
+        if (typeof args[0] === 'string') {
+          const el = find().querySelector(':scope > [data-arg]');
+          set(el, args[0], el.tagName === 'SELECT' ? 'change' : 'input');
+        } else args.forEach((a, j) => slot(() => find().querySelectorAll(':scope > .slot')[j], a));
+      }
+      for (const [j, [op, param, expr]] of program.entries()) {
+        const where = id === 10 ? ['root', 'root', 'root', '3', '3.1', 'root'][j] : 'root';
+        const row = '.logic-list[data-path="' + where + '"] > .logic-insert';
+        fill(row + ' select', op);
+        $(row + ' button').click();
+        const card = () =>
+          $(row.split(' > ')[0]).querySelector(':scope > .logic-step:last-of-type') ||
+          [...$(row.split(' > ')[0]).querySelectorAll(':scope > .logic-step')].at(-1);
+        const field = (k, val) => {
+          const el = card().querySelector('[data-field="' + k + '"]');
+          set(el, val, el.type === 'text' && id === 10 ? 'input' : 'change');
+        };
+        if (id === 10) {
+          if (op === 'read') field('source', 'entry');
+          if (op === 'range') {
+            field('from', '1');
+            field('to', '9');
+          }
+          if (op === 'add') field('mode', 'digit');
+          if (op === 'show') {
+            field('target', 'result');
+            field('value', 'total');
+          }
+        } else if (param)
+          field(
+            {
+              output: 'text',
+              assign: 'variable',
+              query: 'results',
+              write: 'file',
+              appendFile: 'file',
+              let: 'type',
+              sort: 'list',
+              shuffle: 'list',
+            }[op],
+            param,
+          );
+        if (expr) slot(() => card().querySelector(':scope > .slot'), id === 19 ? ['option', 'choice'] : expr);
+      }
+      const apply = $('#composer [data-action="apply"]');
+      assert(!apply.disabled, id + ' ' + $('#logic-status').textContent);
+      apply.click();
+      $('#save').click();
+      await wait(() => $('#status').textContent.includes('已儲存'));
+      panel.dispose();
+      await clickTool('開啟 .swing.json');
+      await wait(() => $('.JTextField'));
+      $('[data-mode="split"]').click();
+      clipboard = undefined;
+      $('#copy-all').click();
+      await wait(() => clipboard);
+      $('#export').click();
+      await wait(() => $('#status').textContent.includes('已匯出'));
+      const source = path.join(cwd, name + '.java');
+      assert.equal(fs.readFileSync(source, 'utf8'), clipboard);
+      sources.push(source);
+      panel.dispose();
+    }
+    const cp = '.' + path.delimiter + path.resolve(process.env.TEST_DRIVER) + '/*';
+    execFileSync(
+      'javac',
+      [
+        '--release',
+        '8',
+        '-encoding',
+        'UTF-8',
+        '-parameters',
+        '-cp',
+        cp,
+        '-d',
+        '.',
+        ...sources,
+        path.resolve(__dirname, '../test/ScenarioSmoke.java'),
+      ],
+      { cwd, stdio: 'inherit' },
+    );
+    execFileSync('java', ['-Djava.awt.headless=true', '-cp', cp, 'ScenarioSmoke'], {
+      cwd,
+      stdio: 'inherit',
+      timeout: 60000,
+    });
+    assert.deepEqual(errors, []);
+
+    // Run the production process command without a shell. Only the task API is simulated.
+    const db = path.join(cwd, '資料 sample.accdb');
+    const before = fs.readFileSync(db);
+    const jdk = path.dirname(
+      path.dirname(
+        fs.realpathSync(
+          execFileSync(process.platform === 'win32' ? 'where' : 'which', ['javac'], {
+            encoding: 'utf8',
+          }).split(/\r?\n/)[0],
+        ),
+      ),
+    );
+    let endTask, output, ran;
+    api.workspace.isTrusted = true;
+    api.TaskScope = { Global: 1 };
+    api.ProcessExecution = class {
+      constructor(exe, args, opts) {
+        Object.assign(this, { exe, args, opts });
+      }
+    };
+    api.Task = class {
+      constructor(t, s, label, source, process) {
+        this.process = process;
+      }
+    };
+    api.tasks = {
+      onDidEndTaskProcess(fn) {
+        endTask = fn;
+        return {
+          dispose() {
+            endTask = null;
+          },
+        };
+      },
+      async executeTask({ process: p }) {
+        const exec = {};
+        ran = p.opts.cwd;
+        output = execFileSync(p.exe, p.args, {
+          ...p.opts,
+          env: { ...process.env, ...p.opts.env },
+          encoding: 'utf8',
+          timeout: 30000,
+        });
+        setImmediate(() => endTask?.({ execution: exec, exitCode: 0 }));
+        return exec;
+      },
+    };
+    api.window.showWarningMessage = async (m, o, ok) => ok;
+    const queue = [jdk, path.resolve(process.env.TEST_DRIVER), db];
+    api.window.showOpenDialog = async () => [uri(queue.shift())];
+    api.window.showSaveDialog = async () => uri(path.join(cwd, 'Query.swing.json'));
+    await clickTool('建立 Swing 設計');
+    await wait(() => $('#prop-className'));
+    fill('#prop-className', 'Query');
+    $('#project').click();
+    fill('#settings [data-key=mode]', 'only');
+    const browse = [...win.document.querySelectorAll('#settings button')].find((b) =>
+      b.textContent.startsWith('讀取測試'),
+    );
+    browse.click();
+    await wait(() => $('#settings summary') || errors.length);
+    assert.deepEqual(errors, []);
+    assert.match($('#settings summary').textContent, /items/i);
+    $('#settings details button').click();
+    assert.match($('#settings [data-key=columns]').value, /qty/i);
+    $('#settings .primary').click();
+    queue.push(jdk, path.resolve(process.env.TEST_DRIVER), db);
+    $('#run').click();
+    await wait(() => $('#status').textContent.includes('測試目錄') || errors.length);
+    assert.deepEqual(errors, []);
+    assert.match(output, /Blue, 1/);
+    assert.deepEqual(fs.readFileSync(db), before);
+    assert(!fs.readFileSync(path.join(ran, 'Query.java'), 'utf8').includes('javax.swing'));
+    assert(!fs.readFileSync(path.join(cwd, 'Query.swing.json'), 'utf8').includes(cwd));
+    assert.equal(fs.readFileSync(path.join(ran, 'Query.class')).readUInt16BE(6), 52);
+    if (path.dirname(ran) === os.tmpdir() && path.basename(ran).startsWith('Swing-test-'))
+      fs.rmSync(ran, { recursive: true, force: true });
+    panel.dispose();
+    console.log('PASS schema → DB-only → RunDesign → real local JDK + five JARs');
+  });
