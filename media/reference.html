@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}}; script-src 'nonce-{{nonce}}'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 離線速查</title>
+<link rel="stylesheet" href="{{file:reference.css}}">
+</head>
+<body>
+<header>
+  <div class="heading"><h1>Java 離線速查</h1><span id="count" aria-live="polite"></span></div>
+  <div class="filters">
+    <input id="search" type="search" aria-label="搜尋範例" placeholder="搜尋名稱、關鍵字、程式碼…" autofocus>
+    <select id="category" aria-label="分類"><option value="">全部分類</option></select>
+    <button id="clear">清除</button>
+  </div>
+</header>
+<main>
+  <nav id="results" aria-label="範例清單"></nav>
+  <article id="detail" hidden>
+    <small id="categoryLabel"></small>
+    <h2 id="title"></h2>
+    <p id="description"></p>
+    <div class="actions">
+      <button id="copy">複製程式碼</button>
+      <button id="insert" disabled>插入 Java</button>
+    </div>
+    <p id="hint"></p>
+    <pre tabindex="0"><code id="code"></code></pre>
+    <p id="tip"></p>
+  </article>
+  <p id="empty" hidden>找不到符合的範例。請減少關鍵字或清除篩選。</p>
+</main>
+<footer id="status" role="status">正在載入本機範例…</footer>
+<script nonce="{{nonce}}" src="{{file:reference.js}}"></script>
+</body></html>

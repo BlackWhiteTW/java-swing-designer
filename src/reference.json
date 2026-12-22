@@ -1,0 +1,282 @@
+[
+  {
+    "id": "j1",
+    "cat": "基本語法",
+    "title": "程式骨架、編譯與執行",
+    "tags": "main hello public class javac java 檔名",
+    "desc": "完整範例：檔名必須與 public class 名稱相同。",
+    "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello Java\");\n    }\n}",
+    "tip": "命令列：javac -encoding UTF-8 Main.java\n執行：java -cp . Main\n更改檔名時也要修改 public class 的名稱。",
+    "language": "Java"
+  },
+  {
+    "id": "j2",
+    "cat": "基本語法",
+    "title": "Scanner 輸入與格式化輸出",
+    "tags": "讀取 input nextInt nextLine printf double",
+    "desc": "整數輸入後先消耗換行，再讀整行。",
+    "code": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        sc.nextLine();\n        String name = sc.nextLine();\n        System.out.printf(\"%s: %d%n\", name, n);\n        sc.close();\n    }\n}",
+    "tip": "如果只用了 nextLine()，可用 Integer.parseInt(line.trim()) 轉換。",
+    "language": "Java"
+  },
+  {
+    "id": "j3",
+    "cat": "基本語法",
+    "title": "字串比較、切割與轉換",
+    "tags": "String equals split parseInt substring trim replace 字串",
+    "desc": "片段：比較字串內容請使用 equals，不用 ==。",
+    "code": "String s = \"Alice,20\";\nString[] fields = s.split(\",\");\nString name = fields[0].trim();\nint age = Integer.parseInt(fields[1].trim());\nif (\"Alice\".equals(name)) {\n    System.out.println(name.substring(0, 3));\n}",
+    "tip": "split 的參數為正規表示式；使用 split 搭配第二個參數 -1 可保留末尾空欄。",
+    "language": "Java"
+  },
+  {
+    "id": "j4",
+    "cat": "基本語法",
+    "title": "陣列排序、最大值及平均",
+    "tags": "array Arrays.sort loop max min average for 迴圈",
+    "desc": "片段：排序會修改原陣列；非空陣列才可取最大值與平均。",
+    "code": "int[] a = {7, 2, 9, 4};\njava.util.Arrays.sort(a);\nint max = a[a.length - 1];\nint sum = 0;\nfor (int x : a) sum += x;\ndouble avg = (double) sum / a.length;\nSystem.out.println(max + \" \" + avg);",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j5",
+    "cat": "基本語法",
+    "title": "ArrayList / HashMap 計數",
+    "tags": "List Map put getOrDefault 泛型 集合 次數",
+    "desc": "片段：以 Map 紀錄每個字串出現次數。",
+    "code": "java.util.List<String> list = new java.util.ArrayList<>();\nlist.add(\"apple\");\nlist.add(\"banana\");\nlist.add(\"apple\");\njava.util.Map<String,Integer> count = new java.util.HashMap<>();\nfor (String s : list) {\n    count.put(s, count.getOrDefault(s, 0) + 1);\n}\nfor (String key : count.keySet()) {\n    System.out.println(key + \": \" + count.get(key));\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j6",
+    "cat": "檔案處理",
+    "title": "逐行讀取文字檔（同目錄）",
+    "tags": "File BufferedReader Files readLine while EOF utf8 讀檔 txt",
+    "desc": "完整範例：處理到 EOF，跳過空行。",
+    "code": "import java.io.*;\nimport java.nio.file.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path path = Paths.get(\"input.txt\");\n        try (BufferedReader br = Files.newBufferedReader(\n                path, StandardCharsets.UTF_8)) {\n            String line;\n            while ((line = br.readLine()) != null) {\n                if (line.trim().isEmpty()) continue;\n                System.out.println(line);\n            }\n        }\n    }\n}",
+    "tip": "readLine() 不保留換行符號。相對路徑以程式的工作目錄為基準。",
+    "language": "Java"
+  },
+  {
+    "id": "j7",
+    "cat": "檔案處理",
+    "title": "寫入檔案：覆寫 / 附加",
+    "tags": "BufferedWriter FileWriter Files write newLine APPEND 輸出",
+    "desc": "完整範例：預設覆寫。若需要附加，使用 CREATE 和 APPEND。",
+    "code": "import java.io.*;\nimport java.nio.file.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path path = Paths.get(\"output.txt\");\n        try (BufferedWriter bw = Files.newBufferedWriter(\n                path, StandardCharsets.UTF_8)) {\n            bw.write(\"王小明，資訊工程系\");\n            bw.newLine();\n        }\n        // 附加模式：\n        try (BufferedWriter bw = Files.newBufferedWriter(path,\n                StandardCharsets.UTF_8,\n                StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {\n            bw.write(\"下一筆\");\n            bw.newLine();\n        }\n    }\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j8",
+    "cat": "檔案處理",
+    "title": "計算含空白、不含空白字元與替換次數",
+    "tags": "char character replace count the THE 正規表示式 字元數",
+    "desc": "完整範例：UTF-8 讀入整檔，含空白版本也包含換行；依題目調整定義。",
+    "code": "import java.io.*;\nimport java.nio.file.*;\nimport java.nio.charset.StandardCharsets;\nimport java.util.regex.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        String s = new String(Files.readAllBytes(Paths.get(\"input.txt\")),\n                StandardCharsets.UTF_8);\n        int total = s.length();\n        int nonWhite = 0;\n        for (int i = 0; i < s.length(); i++) {\n            if (!Character.isWhitespace(s.charAt(i))) nonWhite++;\n        }\n        Matcher m = Pattern.compile(Pattern.quote(\"the \")).matcher(s);\n        int count = 0;\n        while (m.find()) count++;\n        String out = s.replace(\"the \", \"THE \");\n        Files.write(Paths.get(\"out.txt\"), out.getBytes(StandardCharsets.UTF_8));\n        System.out.printf(\"%d %d %d%n\", total, nonWhite, count);\n    }\n}",
+    "tip": "String.length() 計算 UTF-16 code units；若題意排除換行，要另外排除 CR / LF。",
+    "language": "Java"
+  },
+  {
+    "id": "j9",
+    "cat": "檔案處理",
+    "title": "每行數字重排成最大值",
+    "tags": "BigInteger sort digits 最大整數 NumberFormatException 空行",
+    "desc": "片段：放在逐行讀取迴圈內。適用非負十進位整數，不必轉成 int。",
+    "code": "String digits = line.trim();\nif (digits.matches(\"[0-9]+\")) {\n    char[] a = digits.toCharArray();\n    java.util.Arrays.sort(a);\n    String result = new StringBuilder(new String(a)).reverse().toString();\n    System.out.println(new java.math.BigInteger(result));\n}",
+    "tip": "空字串不能傳給 BigInteger；若題目要求保留所有前置零，直接印 result。",
+    "language": "Java"
+  },
+  {
+    "id": "j10",
+    "cat": "物件導向",
+    "title": "類別、建構子、this",
+    "tags": "constructor this field private getter setter 封裝",
+    "desc": "完整範例：多載建構子、以 this 呼叫另一建構子。",
+    "code": "class Student {\n    private String name;\n    private int score;\n    Student() { this(\"Unknown\", 0); }\n    Student(String name, int score) {\n        this.name = name;\n        this.score = score;\n    }\n    public String getName() { return name; }\n    public int getScore() { return score; }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Student s = new Student(\"Amy\", 90);\n        System.out.println(s.getName() + \": \" + s.getScore());\n    }\n}",
+    "tip": "this(...) 必須是建構子的第一個敘述。",
+    "language": "Java"
+  },
+  {
+    "id": "j11",
+    "cat": "物件導向",
+    "title": "繼承、覆寫、多型、父類別陣列",
+    "tags": "extends override super abstract Shape Circle Square 多型 面積",
+    "desc": "完整範例：用相同父類別型別呼叫不同子類別實作。",
+    "code": "abstract class Shape {\n    public abstract double area();\n}\nclass Circle extends Shape {\n    private double r;\n    Circle(double r) { this.r = r; }\n    @Override public double area() { return Math.PI * r * r; }\n}\nclass Square extends Shape {\n    private double side;\n    Square(double side) { this.side = side; }\n    @Override public double area() { return side * side; }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Shape[] shapes = {new Circle(2), new Square(4)};\n        double max = Double.NEGATIVE_INFINITY;\n        for (Shape s : shapes) {\n            double area = s.area();\n            System.out.println(area);\n            max = Math.max(max, area);\n        }\n        System.out.println(\"Max = \" + max);\n    }\n}",
+    "tip": "Override 參數列表相同且不能縮小存取權限；overload 為同名不同參數。",
+    "language": "Java"
+  },
+  {
+    "id": "j12",
+    "cat": "物件導向",
+    "title": "interface、static、final、自訂例外",
+    "tags": "implements interface static final throw throws exception catch",
+    "desc": "完整範例：介面方法用 public 實作；例外可自行拋出。",
+    "code": "interface Printable {\n    void print();\n}\nclass Item implements Printable {\n    static final int LIMIT = 100;\n    private final int value;\n    Item(int value) {\n        if (value < 0) throw new IllegalArgumentException(\"negative\");\n        this.value = value;\n    }\n    @Override public void print() { System.out.println(value); }\n}\npublic class Main {\n    public static void main(String[] args) {\n        try {\n            new Item(8).print();\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j13",
+    "cat": "Swing GUI",
+    "title": "JFrame 視窗、按鈕與 ActionListener",
+    "tags": "JFrame JPanel JButton JLabel JTextField Swing GUI 視窗 event addActionListener 事件",
+    "desc": "完整範例：按下按鈕讀取欄位並更新標籤。",
+    "code": "import javax.swing.*;\nimport java.awt.*;\n\npublic class Main {\n    static void create() {\n        JFrame f = new JFrame(\"Demo\");\n        f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);\n        JPanel p = new JPanel(new FlowLayout());\n        JTextField input = new JTextField(12);\n        JButton btn = new JButton(\"確認\");\n        JLabel result = new JLabel(\" \");\n        p.add(input); p.add(btn); p.add(result);\n        btn.addActionListener(e -> result.setText(input.getText()));\n        f.setContentPane(p);\n        f.pack();\n        f.setLocationRelativeTo(null);\n        f.setVisible(true);\n    }\n    public static void main(String[] args) {\n        SwingUtilities.invokeLater(Main::create);\n    }\n}",
+    "tip": "Lambda 語法需要 Java 8+。setVisible(true) 放在加入元件之後。",
+    "language": "Java"
+  },
+  {
+    "id": "j14",
+    "cat": "Swing GUI",
+    "title": "Layout 排版：GridLayout、BorderLayout、FlowLayout",
+    "tags": "layout grid border flow panel setLayout 版面 格子",
+    "desc": "片段：可放入視窗初始化方法，讓不同 panel 負責不同區域。",
+    "code": "JPanel root = new JPanel(new BorderLayout(8, 8));\nJPanel grid = new JPanel(new GridLayout(2, 2, 6, 6));\ngrid.add(new JLabel(\"姓名\"));\ngrid.add(new JTextField(10));\ngrid.add(new JLabel(\"分數\"));\ngrid.add(new JTextField(10));\nJPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));\nbottom.add(new JButton(\"送出\"));\nroot.add(grid, BorderLayout.CENTER);\nroot.add(bottom, BorderLayout.SOUTH);\nframe.setContentPane(root);",
+    "tip": "GridLayout 每格同尺寸；BorderLayout 同一區域只放一個元件（可再包 JPanel）。",
+    "language": "Java"
+  },
+  {
+    "id": "j15",
+    "cat": "Swing GUI",
+    "title": "表單讀值：單選、多選、下拉、文字區",
+    "tags": "JRadioButton ButtonGroup JCheckBox JComboBox JTextArea isSelected getSelectedItem 表單 性別 興趣",
+    "desc": "片段：在視窗中建立元件，再將讀值放入送出事件。",
+    "code": "JTextField name = new JTextField(12);\nJRadioButton m = new JRadioButton(\"男\");\nJRadioButton f = new JRadioButton(\"女\");\nButtonGroup sex = new ButtonGroup();\nsex.add(m); sex.add(f);\nJCheckBox sport = new JCheckBox(\"打籃球\");\nJCheckBox run = new JCheckBox(\"慢跑\");\nJComboBox<String> dept = new JComboBox<>(\n        new String[]{\"資訊工程系\", \"電子工程系\"});\nJTextArea intro = new JTextArea(4, 15);\n// 送出事件內讀取：\nString gender = m.isSelected() ? \"男\" : f.isSelected() ? \"女\" : \"未選\";\njava.util.List<String> hobbies = new java.util.ArrayList<>();\nif (sport.isSelected()) hobbies.add(sport.getText());\nif (run.isSelected()) hobbies.add(run.getText());\nString row = name.getText() + \"，\" + gender + \"，\"\n        + dept.getSelectedItem() + \"，\" + String.join(\" \", hobbies)\n        + \"，\" + intro.getText();",
+    "tip": "ButtonGroup 只負責互斥，仍需把兩個 JRadioButton 實際加入容器。",
+    "language": "Java"
+  },
+  {
+    "id": "j16",
+    "cat": "Swing GUI",
+    "title": "訊息框、確認框、錯誤處理",
+    "tags": "JOptionPane showMessageDialog showConfirmDialog try catch 警告",
+    "desc": "片段：確認選項與格式錯誤。",
+    "code": "int answer = JOptionPane.showConfirmDialog(frame, \"確定送出？\",\n        \"確認\", JOptionPane.YES_NO_OPTION);\nif (answer == JOptionPane.YES_OPTION) {\n    try {\n        int score = Integer.parseInt(field.getText().trim());\n        JOptionPane.showMessageDialog(frame, \"分數：\" + score);\n    } catch (NumberFormatException e) {\n        JOptionPane.showMessageDialog(frame, \"請輸入整數\",\n                \"錯誤\", JOptionPane.ERROR_MESSAGE);\n    }\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j17",
+    "cat": "Swing GUI",
+    "title": "簡易計算機：四則運算",
+    "tags": "calculator + - * / double divide zero 計算機",
+    "desc": "片段：以方法處理運算，Swing 按鈕事件可呼叫此方法。",
+    "code": "static double calculate(double a, double b, String op) {\n    switch (op) {\n        case \"+\": return a + b;\n        case \"-\": return a - b;\n        case \"*\": return a * b;\n        case \"/\":\n            if (b == 0) throw new ArithmeticException(\"除數不得為 0\");\n            return a / b;\n        default: throw new IllegalArgumentException(\"未知運算\");\n    }\n}",
+    "tip": "在事件內讀取 JTextField → Double.parseDouble → calculate → result.setText。",
+    "language": "Java"
+  },
+  {
+    "id": "j18",
+    "cat": "Swing GUI",
+    "title": "JTable 與 DefaultTableModel",
+    "tags": "JTable table JScrollPane DefaultTableModel addRow setRowCount 表格",
+    "desc": "片段：清空舊資料後逐列加入，可搭配 ResultSet。",
+    "code": "String[] cols = {\"姓名\", \"分數\"};\njavax.swing.table.DefaultTableModel model =\n        new javax.swing.table.DefaultTableModel(cols, 0);\nJTable table = new JTable(model);\nJScrollPane scroll = new JScrollPane(table);\nmodel.setRowCount(0);\nmodel.addRow(new Object[]{\"Amy\", 90});\nmodel.addRow(new Object[]{\"Bob\", 80});\n// frame.add(scroll); 再設定大小及顯示",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j19",
+    "cat": "資料庫 JDBC",
+    "title": "Access MDB / ACCDB 連線（UCanAccess）",
+    "tags": "JDBC UCanAccess access mdb accdb DriverManager connection Class.forName classpath 資料庫 3.0.3.1",
+    "desc": "完整範例：需要另備 UCanAccess 與相依 JAR。資料庫檔放在工作目錄。",
+    "code": "import java.sql.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String url = \"jdbc:ucanaccess://students.mdb\";\n        try {\n            Class.forName(\"net.ucanaccess.jdbc.UcanaccessDriver\");\n            try (Connection con = DriverManager.getConnection(url)) {\n                System.out.println(\"Connected\");\n            }\n        } catch (ClassNotFoundException | SQLException e) {\n            e.printStackTrace();\n        }\n    }\n}",
+    "tip": "若把所有驅動 JAR 放在 lib/：\nWindows：javac -encoding UTF-8 -cp \".;lib/*\" Main.java\nWindows：java -cp \".;lib/*\" Main\n請依各題指定的 MDB、資料表與欄位名稱修改；工具不需也不包含資料庫驅動。",
+    "language": "Java"
+  },
+  {
+    "id": "j20",
+    "cat": "資料庫 JDBC",
+    "title": "SELECT、WHERE、ORDER BY 與 ResultSet",
+    "tags": "query PreparedStatement executeQuery ResultSet SELECT WHERE ORDER BY 查詢 條件 排序",
+    "desc": "片段：con 是已開啟的 Connection；欄位名須對照本題資料表。",
+    "code": "String sql = \"SELECT [name], [score] FROM [students] \"\n           + \"WHERE [score] >= ? ORDER BY [score] DESC\";\ntry (PreparedStatement ps = con.prepareStatement(sql)) {\n    ps.setInt(1, 60);\n    try (ResultSet rs = ps.executeQuery()) {\n        while (rs.next()) {\n            String name = rs.getString(\"name\");\n            int score = rs.getInt(\"score\");\n            System.out.println(name + \": \" + score);\n        }\n    }\n}",
+    "tip": "? 代表參數值而不是欄位或表名。索引從 1 開始。getInt 對 SQL NULL 會傳回 0，可用 wasNull() 判斷。",
+    "language": "Java"
+  },
+  {
+    "id": "j21",
+    "cat": "資料庫 JDBC",
+    "title": "INSERT / UPDATE / DELETE",
+    "tags": "executeUpdate SQL 新增 修改 刪除 PreparedStatement",
+    "desc": "片段：每個操作依題目選用；避免未加 WHERE 的更新或刪除。",
+    "code": "try (PreparedStatement ps = con.prepareStatement(\n        \"INSERT INTO [students] ([name], [score]) VALUES (?, ?)\")) {\n    ps.setString(1, \"Amy\");\n    ps.setInt(2, 90);\n    System.out.println(ps.executeUpdate()); // 影響筆數\n}\ntry (PreparedStatement ps = con.prepareStatement(\n        \"UPDATE [students] SET [score] = ? WHERE [id] = ?\")) {\n    ps.setInt(1, 95);\n    ps.setInt(2, 1);\n    ps.executeUpdate();\n}\n// DELETE FROM [students] WHERE [id] = ?",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j22",
+    "cat": "資料庫 JDBC",
+    "title": "查詢資料表與欄位名稱",
+    "tags": "DatabaseMetaData getTables getColumns schema metadata table 欄位 unknown column",
+    "desc": "片段：在不確定資料庫結構時，先列出表名及欄位。",
+    "code": "DatabaseMetaData md = con.getMetaData();\ntry (ResultSet tables = md.getTables(null, null, \"%\", new String[]{\"TABLE\"})) {\n    while (tables.next()) {\n        String table = tables.getString(\"TABLE_NAME\");\n        System.out.println(table);\n        try (ResultSet cols = md.getColumns(null, null, table, \"%\")) {\n            while (cols.next()) {\n                System.out.println(\"  \" + cols.getString(\"COLUMN_NAME\")\n                        + \" : \" + cols.getString(\"TYPE_NAME\"));\n            }\n        }\n    }\n}",
+    "tip": "各題資料庫不一定相同，不該直接套用另一題欄位名稱。",
+    "language": "Java"
+  },
+  {
+    "id": "j23",
+    "cat": "資料庫 JDBC",
+    "title": "查詢結果放進 JTable（自動欄名）",
+    "tags": "ResultSetMetaData JTable DefaultTableModel SQL GUI column count populate",
+    "desc": "片段：con 是連線；model 是 JTable 的 DefaultTableModel。",
+    "code": "try (PreparedStatement ps = con.prepareStatement(\n        \"SELECT * FROM [students]\");\n     ResultSet rs = ps.executeQuery()) {\n    ResultSetMetaData md = rs.getMetaData();\n    int n = md.getColumnCount();\n    String[] headers = new String[n];\n    for (int i = 1; i <= n; i++) headers[i-1] = md.getColumnLabel(i);\n    model.setDataVector(new Object[0][n], headers);\n    while (rs.next()) {\n        Object[] row = new Object[n];\n        for (int i = 1; i <= n; i++) row[i-1] = rs.getObject(i);\n        model.addRow(row);\n    }\n}",
+    "tip": "ResultSet 欄位索引從 1 開始；Java array 從 0 開始。",
+    "language": "Java"
+  },
+  {
+    "id": "j24",
+    "cat": "資料庫 JDBC",
+    "title": "SQL 統計與模糊搜尋",
+    "tags": "LIKE COUNT AVG GROUP BY SUM DISTINCT SQL keywords 模糊查詢",
+    "desc": "SQL 參考語法，依實際 Access 表名與欄位改寫。",
+    "code": "SELECT [dept], COUNT(*) AS [n], AVG([score]) AS [avgScore]\nFROM [students]\nGROUP BY [dept]\nORDER BY COUNT(*) DESC;\n\nSELECT [name], [score] FROM [students]\nWHERE [name] LIKE ?;",
+    "tip": "使用 JDBC PreparedStatement 時可 ps.setString(1, \"%王%\");。Access 原生介面的萬用字元與 JDBC SQL 可能不同，依環境確認。",
+    "language": "SQL"
+  },
+  {
+    "id": "j25",
+    "cat": "演算法",
+    "title": "不重複隨機抽取題目",
+    "tags": "Random shuffle Collections quiz unique 隨機 測驗 抽題",
+    "desc": "片段：先取得題目清單，洗牌後取前五個。需至少五個不同題目。",
+    "code": "java.util.List<Integer> ids = new java.util.ArrayList<>(\n        java.util.Arrays.asList(1, 2, 3, 4, 5, 6, 7));\njava.util.Collections.shuffle(ids);\nint n = Math.min(5, ids.size());\njava.util.List<Integer> quiz = new java.util.ArrayList<>(\n        ids.subList(0, n));\nSystem.out.println(quiz);",
+    "tip": "如果資料來源可能有重複 ID，先以 LinkedHashSet 去重；重設測驗時重新洗牌、清空分數與目前題號。",
+    "language": "Java"
+  },
+  {
+    "id": "j26",
+    "cat": "演算法",
+    "title": "二元搜尋 binary search",
+    "tags": "binary search Arrays.binarySearch low high mid 排序 搜尋",
+    "desc": "片段：輸入陣列必須已升冪排序。找不到回傳 -1。",
+    "code": "static int search(int[] a, int target) {\n    int lo = 0, hi = a.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j27",
+    "cat": "除錯速查",
+    "title": "常見 Java 錯誤與處理方式",
+    "tags": "ClassNotFoundException NoClassDefFoundError NumberFormatException NullPointerException SQLException FileNotFoundException compile error 錯誤",
+    "desc": "遇到錯誤先確認例外類型、發生行數與工作目錄。",
+    "code": "// 印出目前工作目錄：\nSystem.out.println(System.getProperty(\"user.dir\"));\n// 檢查相對路徑：\nSystem.out.println(java.nio.file.Paths.get(\"input.txt\").toAbsolutePath());\n// 完整例外：\ntry {\n    // 需要檢查的程式\n} catch (Exception e) {\n    e.printStackTrace();\n}",
+    "tip": "ClassNotFoundException：classpath 缺 JAR 或類別名錯；NoClassDefFoundError：缺相依類別或初始化失敗；NumberFormatException：先檢查空字串、非數字；SQLException：確認資料檔、表名、欄名與 SQL。",
+    "language": "Java"
+  },
+  {
+    "id": "j28",
+    "cat": "除錯速查",
+    "title": "Windows 指令與相對路徑",
+    "tags": "CMD powershell where java javac classpath encoding 路徑 目錄 編譯",
+    "desc": "命令提示字元 CMD 指令（不是 Java 程式碼）。",
+    "code": "java -version\njavac -version\nwhere java\nwhere javac\ncd /d \"D:\\your\\project\"\ndir\njavac -encoding UTF-8 -cp \".;lib/*\" Main.java\njava -cp \".;lib/*\" Main",
+    "tip": "PowerShell 可用 Set-Location、Get-Command java。Windows classpath 使用分號，路徑請依實際資料夾調整。",
+    "language": "CMD"
+  }
+]

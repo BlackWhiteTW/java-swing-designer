@@ -1,0 +1,38 @@
+* {box-sizing:border-box}
+:root {--line:var(--vscode-panel-border,#8886);--muted:var(--vscode-descriptionForeground)}
+body {margin:0;padding:0;height:100vh;display:grid;grid-template-rows:auto 1fr auto;background:var(--vscode-editor-background);color:var(--vscode-foreground)}
+header,footer {padding:12px 16px;border-bottom:1px solid var(--line)}
+.heading,.filters,.actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.heading {justify-content:space-between;margin-bottom:10px}
+h1,h2 {font-size:16px;margin:0}
+h2 {margin-top:5px;line-height:1.4;font-size:18px}
+small,#count,#hint,footer {color:var(--muted);font-size:12px}
+input,select,button {border:1px solid transparent;border-radius:4px;font:inherit;padding:6px 10px;min-width:0}
+input,select {background:var(--vscode-input-background);color:var(--vscode-input-foreground);border-color:var(--vscode-input-border,var(--line))}
+input {flex:1 1 140px}
+select {max-width:100%}
+button {cursor:pointer;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
+button:hover {background:var(--vscode-button-secondaryHoverBackground)}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
+#insert {color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+#insert:enabled:hover {background:var(--vscode-button-hoverBackground)}
+main {min-height:0;display:grid;grid-template-columns:minmax(155px,31%) minmax(0,1fr)}
+nav,article {min-height:0;overflow:auto}
+nav {border-right:1px solid var(--line);padding:6px}
+nav button {text-align:left;display:block;width:100%;margin:2px 0;line-height:1.5;background:transparent;color:inherit;overflow-wrap:anywhere}
+nav button:hover {background:var(--vscode-list-hoverBackground)}
+nav [aria-pressed=true] {background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
+article,#empty {padding:16px}
+p {line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+pre {font:var(--vscode-editor-font-size,13px)/1.6 var(--vscode-editor-font-family,monospace);background:var(--vscode-textCodeBlock-background);border:1px solid var(--line);padding:12px;overflow:auto;tab-size:4}
+code {font:inherit}
+#tip:not(:empty) {border-left:3px solid var(--vscode-focusBorder);padding-left:10px}
+footer {border-top:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-width:640px){
+  main {grid-template-columns:1fr;grid-template-rows:minmax(0,25%) minmax(0,1fr)}
+  nav {border-right:none;border-bottom:1px solid var(--line)}
+  nav button {padding:4px 8px}
+  header,footer,article {padding:10px}
+  pre {white-space:pre-wrap;overflow-wrap:anywhere}
+}

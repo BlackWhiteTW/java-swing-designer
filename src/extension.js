@@ -74,13 +74,19 @@ async function start(create) {
     await showDesign(uri);
   } catch (e) { report(e); }
 }
-async function resolve(document, panel, media) {
-  const file = local(document.uri);
+async function webviewHtml(panel, media, filename) {
   const view = panel.webview;
   view.options = {enableScripts:true, localResourceRoots:[media]};
   const resource = name => view.asWebviewUri(vscode.Uri.joinPath(media, name)).toString();
   const nonce = crypto.randomBytes(20).toString('hex');
-  const template = await fs.readFile(vscode.Uri.joinPath(media, 'index.html').fsPath, 'utf8');
+  const template = await fs.readFile(vscode.Uri.joinPath(media, filename).fsPath, 'utf8');
+  return template.replaceAll('{{nonce}}', nonce).replaceAll('{{source}}', view.cspSource)
+    .replace(/\{\{file:([a-z.]+)\}\}/g, (_, name) => resource(name));
+}
+async function resolve(document, panel, media) {
+  const file = local(document.uri);
+  const view = panel.webview;
+  const html = await webviewHtml(panel, media, 'index.html');
   const read = () => model.decode(document.getText());
   const post = message => view.postMessage(message);
   function refresh() {
@@ -128,12 +134,12 @@ async function resolve(document, panel, media) {
       report(e);
     });
   });
-  view.html = template.replaceAll('{{nonce}}', nonce).replaceAll('{{source}}', view.cspSource)
-    .replace(/\{\{file:([a-z.]+)\}\}/g, (_, name) => resource(name));
+  view.html = html;
 }
 function activate(context) {
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
   context.subscriptions.push(
+    require('./reference').register(vscode, media, webviewHtml, report),
     vscode.commands.registerCommand('swingDesigner.new', () => start(true)),
     vscode.commands.registerCommand('swingDesigner.open', () => start(false)),
     vscode.commands.registerCommand('swingDesigner.show', showDesign),

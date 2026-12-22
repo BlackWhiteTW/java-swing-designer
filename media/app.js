@@ -19,7 +19,7 @@ function node(tag, parent, text) {
 function current() {
   return design.components.find(c => c.name === selected);
 }
-function history(from, to) {
+function restoreEdit(from, to) {
   if (!design || !from.length || drag) return;
   const before = design;
   to.push({design,selected});
@@ -115,6 +115,7 @@ function rect(el,c) {
 }
 function widget(c,parent) {
   const el = node('div',parent);
+  el.dataset.name = c.name;
   el.title = c.type + ' · ' + c.name;
   el.className = 'widget ' + c.type + (c.name === selected ? ' selected' : '');
   if (!c.parent) rect(el,c);
@@ -136,13 +137,20 @@ function widget(c,parent) {
     if (e.button !== 0 || drag) return;
     e.preventDefault();
     if (c.parent) return select(c.name);
-    selected = c.name;
+    // Blurring an edited property can rebuild every widget during this event.
+    const index = design.components.indexOf(c);
+    const resize = e.target.classList.contains('handle');
     canvas.focus({preventScroll:true});
-    drag = {x:e.clientX,y:e.clientY, resize:e.target.classList.contains('handle'),
-      original:clone(c), result:clone(c), el, id:e.pointerId};
-    el.setPointerCapture(e.pointerId);
+    const item = design.components[index];
+    if (!item) return;
+    selected = item.name;
+    const live = canvas.querySelector('[data-name="' + selected + '"]');
+    if (!live || item.parent) return select(selected);
+    drag = {x:e.clientX,y:e.clientY, resize, original:clone(item),
+      result:clone(item), el:live, id:e.pointerId};
+    canvas.setPointerCapture(e.pointerId);
     canvas.querySelectorAll('.selected').forEach(n => n.classList.remove('selected'));
-    el.classList.add('selected');
+    live.classList.add('selected');
   };
 }
 document.addEventListener('pointermove', e => {
@@ -253,8 +261,8 @@ function render(rebuild = true) {
 }
 $('snap').onchange = () => design && render();
 $('title').onclick = () => select('');
-$('undo').onclick = () => history(undo,redo);
-$('redo').onclick = () => history(redo,undo);
+$('undo').onclick = () => restoreEdit(undo,redo);
+$('redo').onclick = () => restoreEdit(redo,undo);
 for (const kind of ['save','export']) $(kind).onclick = () => {
   if (design) host.postMessage({kind,design});
 };
@@ -280,11 +288,15 @@ window.addEventListener('message', e => {
   const m = e.data;
   if (m.kind === 'load') {
     design = validate(m.design);
+    $('save').disabled = $('export').disabled = false;
     undo.length = redo.length = 0;
     drag = null;
     render();
   } else if (m.kind === 'invalid') {
     design = null;
+    undo.length = redo.length = 0;
+    for (const id of ['save','export','undo','redo']) $(id).disabled = true;
+    $('title').textContent = $('size').textContent = '';
     drag = null;
     for (const id of ['canvas','tree','properties']) $(id).replaceChildren();
     status('讀取失敗，請用文字編輯器修正設計檔。' + m.error,true);

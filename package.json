@@ -2,9 +2,11 @@
   "name": "java-swing-designer",
   "publisher": "local-swing",
   "displayName": "Swing Designer 離線介面設計器",
-  "description": "以本機視覺化畫布設計 Java Swing，匯出獨立 Java 8 原始碼。",
-  "version": "1.0.1",
-  "activationEvents": ["onStartupFinished"],
+  "description": "拖曳設計 Swing，匯出 Java 8 原始碼。可離線查詢、複製與插入 28 則 Java 相關範例。",
+  "version": "1.1.0",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -20,7 +22,8 @@
     "ARCHITECTURE.md"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:webview": "node scripts/webview.cjs"
   },
   "contributes": {
     "commands": [
@@ -36,6 +39,10 @@
         "command": "swingDesigner.show",
         "title": "Swing Designer: 在設計器開啟",
         "icon": "$(layout)"
+      },
+      {
+        "command": "swingDesigner.reference",
+        "title": "Swing Designer: Java 離線速查"
       }
     ],
     "menus": {
@@ -65,5 +72,12 @@
         "priority": "default"
       }
     ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BlackWhiteTW/java-swing-designer.git"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
   }
 }

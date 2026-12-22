@@ -16,6 +16,17 @@ javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
 
+如果第一次直接開檔顯示 JSON，請按文字編輯器右上角的「在設計器開啟」，或用命令選擇區執行 Swing Designer 的同名命令。若要手改 JSON，請選 Reopen Editor With… → Text Editor。修正無效 JSON 前，畫布會停用儲存及匯出。
+
+## Java 離線速查（1.1.0）
+
+1. 開啟要編輯的本機 .java 檔，將游標放在插入位置。按 Ctrl+Shift+P 搜尋「Java 離線速查」。面板會在旁邊開啟，也能單獨使用搜尋與複製。
+2. 內建 28 則範例，涵蓋基本語法、檔案處理、物件導向、Swing GUI、資料庫 JDBC / Access、演算法與除錯。可選分類或輸入多個關鍵字，例如「PreparedStatement SELECT」、「讀檔」與「JTable」。搜尋不分英文字母大小寫，空格代表同時符合。
+3. 按「複製程式碼」取得整段文字。要直接插入，請確認面板顯示的檔名，再按「插入 Java」。只接受目前可見的本機 .java 檔或設為 Java 的未命名分頁，且需單一游標、沒有反白文字。可用 Ctrl+Z 復原。擴充套件不會主動儲存或執行插入的程式。
+4. 完整程式請放在空白檔，注意 public class 名稱和檔名一致。片段請依說明補上 import、方法、元件及連線變數。SQL 和 Windows CMD 指令限複製。執行 Access 範例需自備 UCanAccess 和相依 JAR。涉及檔案寫入和資料庫更新的範例，請先使用資料副本測試。
+
+本版收錄固定範例及搜尋功能。原獨立 HTML 的個人筆記與匯入功能仍保留在原工具中，不會讀取或上傳任何筆記。設計器與速查皆可完全離線使用，無遙測或網路服務。
+
 ## 練習方式
 
 - 在文字欄、按鈕、核取、單選或下拉元件勾選 ActionListener，匯出後搜尋 TODO。元件是欄位，可在方法中使用 nameField.getText() 等。檔案讀寫、JDBC、Access 及事件內容需自行撰寫。
@@ -29,4 +40,6 @@ java MainForm
 
 ## 本機開發
 
-使用 Node.js 18 以上、JDK 17 以上執行 `node --test test/*.test.js`（或 `node --test`）。已有 vsce 時執行 `vsce package --no-dependencies --allow-missing-repository --skip-license`。無需 npm install。
+- 使用 Node.js 18 以上與 JDK 17 以上。執行 `npm test` 測試模型、匯出與 Java 8 編譯，不需要安裝 npm 相依套件。有桌面環境時設定環境變數 `SWING_SMOKE=1` 再執行，另驗證 Swing 元件。
+- Webview 整合測試需在開發時先執行 `npm ci --ignore-scripts`，再用 `npm run test:webview`。這些開發工具不隨 VSIX 發布。
+- 已備妥 vsce 時執行 `vsce package --no-dependencies --skip-license`。若要測試安裝後的程式，可執行 `node scripts/webview.cjs <已安裝的擴充套件資料夾>`。
