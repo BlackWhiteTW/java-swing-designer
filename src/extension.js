@@ -103,6 +103,10 @@ async function resolve(document, panel, media) {
   async function handle(message) {
     const {kind, design} = message;
     if (kind === 'ready') return refresh();
+    if (kind === 'copyJava' && typeof message.text==='string' && message.text.length<=4000000) {
+      await vscode.env.clipboard.writeText(message.text);
+      return post({kind:'status',text:'已複製 Java 程式碼'});
+    }
     if (!['edit','save','export'].includes(kind)) return;
     const current = model.encode(read());
     if (current !== model.encode(kind === 'edit' ? message.before : design)) {

@@ -118,6 +118,18 @@
     }
     for (const c of d.components) check(c.parent === undefined || panels.has(c.parent), '容器必須是已存在的 JPanel');
     for (const c of d.components) logic.programs(d,c);
+    // setText synchronously fires the target's DocumentListener, including indirect writes.
+    const pending=new Set(), checked=new Set();
+    const programs=new Map(d.components.map(c=>[c.name,c.logic?.document]));
+    function follow(name) {
+      if (!programs.get(name) || checked.has(name)) return;
+      check(!pending.has(name),'DocumentListener 循環回寫「'+name+'」，請改用其他目的元件');
+      pending.add(name);
+      logic.walk(programs.get(name),step=>{if (step.op==='show') follow(step.target);});
+      pending.delete(name);
+      checked.add(name);
+    }
+    for (const c of d.components) follow(c.name);
     check(JSON.stringify(d).length <= 350000, '設計資料過大，請減少文字或項目');
     return d;
   }

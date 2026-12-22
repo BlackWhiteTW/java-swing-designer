@@ -1,7 +1,7 @@
 'use strict';
 (function(root) {
   const {logic,validate}=SwingModel;
-  const names={read:'讀取文字',int:'宣告整數',each:'逐字元走訪',range:'判斷字元範圍',add:'整數累加',show:'顯示結果'};
+  const names={read:'讀取文字 · getText()',int:'宣告整數',each:'逐字元走訪',range:'判斷字元範圍',add:'整數累加',show:'顯示結果 · setText()'};
   function el(parent,tag,text,cls) {
     const out=document.createElement(tag);
     if (text!==undefined) out.textContent=text;
@@ -31,7 +31,8 @@
     close();
     const allowed=logic.available(owner);
     let event=allowed.find(key=>owner.logic?.[key])||
-      allowed.find(key=>owner[logic.events[key].flag])||allowed[0];
+      allowed.find(key=>owner[logic.events[key].flag])||
+      (owner.type==='JTextField'?'keyReleased':allowed[0]);
     let draft=structuredClone(owner.logic||{version:1});
     const past=[],future=[];
     const dialog=el(document.body,'dialog');
@@ -40,6 +41,7 @@
     const heading=el(dialog,'div',undefined,'logic-bar');
     el(heading,'strong','事件組裝器');
     el(heading,'span',owner.type+' · '+owner.name,'logic-owner');
+    el(heading,'b','① 觸發');
     const choose=el(heading,'select');
     choose.id='logic-event';
     choose.setAttribute('aria-label','選擇事件');
@@ -50,6 +52,10 @@
     const editor=el(grid,'div',undefined,'logic-editor');
     const preview=el(grid,'div',undefined,'logic-preview');
     el(preview,'h2','Java 事件預覽');
+    const copy=button(preview,'複製事件 Java',()=>{
+      SwingPreview.copy(code.textContent);
+      message.textContent='正在複製事件方法…';
+    },'copy-event');
     const code=el(preview,'pre');
     code.id='logic-code';
     code.tabIndex=0;
@@ -109,6 +115,7 @@
         message.classList.add('error');
         commit.disabled=true;
       }
+      copy.disabled=commit.disabled || !draft[event]?.length;
     }
     function finish(persist) {
       refresh();
@@ -175,7 +182,7 @@
         }
         switch (step.op) {
           case 'read':
-            select('文字來源','source',textControls);
+            select('來源 · getText()','source',textControls);
             edit('String 名稱','name');
             scope.set(step.name,'String');
             break;
@@ -204,7 +211,7 @@
             break;
           case 'show':
             select('顯示變數','value',vars('String','int'));
-            select('目的元件','target',textControls);
+            select('目的 · setText()','target',textControls);
             break;
         }
       });
@@ -226,10 +233,45 @@
         steps.push({op:op.value,...initial[op.value]});
       }),'add');
     }
+    // Append ordinary typed blocks. Never replace the user's existing program.
+    function connect(steps) {
+      const box=el(editor,'details',undefined,'logic-connect');
+      box.open=!steps.length;
+      el(box,'summary','快速連接文字 · 讀取 → 更新');
+      const fields=el(box,'div',undefined,'logic-params');
+      const preferred=textControls.find(([n])=>n===owner.name) ||
+        textControls.find(([n])=>design.components.find(c=>c.name===n).type!=='JLabel') || textControls[0];
+      const source=el(el(fields,'label','② 讀取 · getText() → String'),'select');
+      source.id='link-source';
+      options(source,textControls,preferred[0]);
+      const target=el(el(fields,'label','③ 更新 · setText(String)'),'select');
+      target.id='link-target';
+      const targets=textControls.filter(([n])=>event!=='document' || n!==owner.name);
+      const label=targets.find(([n])=>design.components.some(c=>c.name===n && c.type==='JLabel'));
+      options(target,targets,label?.[0] || targets.find(([n])=>n!==preferred[0])?.[0] || '');
+      const connect=button(box,steps.length?'附加讀取與更新':'加入讀取與更新',()=>mutate(()=>{
+        const name=fresh('text');
+        steps.push({op:'read',source:source.value,name},{op:'show',target:target.value,value:name});
+      }),'connect');
+      const update=()=>{connect.disabled=!target.value || !source.value || source.value===target.value || count>46;};
+      let count=0;
+      logic.walk(steps,()=>count++);
+      source.onchange=target.onchange=update;
+      update();
+      el(box,'small','選兩個不同的元件，再加入步驟。需要運算可在下方新增並移動步驟。');
+    }
     function render() {
       editor.replaceChildren();
       const steps=draft[event]??=[];
-      if (!steps.length) el(editor,'p','從下方選擇步驟。先宣告變數，再使用它。迴圈和條件內可各自新增步驟。');
+      const help={
+        keyReleased:'放開按鍵時執行。要連滑鼠貼上也更新，請選 DocumentListener。',
+        document:'文字變更時執行，不能直接或間接改寫觸發元件。',
+        action:owner.type==='JTextField'||owner.type==='JPasswordField'?'按 Enter 時執行。':'觸發動作時執行。',
+        item:'選取或取消選取時執行。切換下拉選項可能觸發兩次。'
+      };
+      el(editor,'p',help[event]);
+      if (textControls.length) connect(steps);
+      el(editor,'h2','② 讀取／處理 → ③ 更新');
       if (!textControls.length) el(editor,'p','請先回畫布新增 JTextArea、JTextField 或 JLabel，再選擇讀取或顯示元件。');
       list(editor,steps,new Map(),'',false);
       let count=0;

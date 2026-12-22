@@ -1,4 +1,4 @@
-# Swing Designer 1.3.1
+# Swing Designer 1.4.0
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,8 +8,8 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.3.1.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.3.1.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.4.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.4.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
 Both use the same extension ID, `local-swing.java-swing-designer`. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 
@@ -45,10 +45,23 @@ javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
 
-### Compose event logic (1.3.0)
+### Connect a text field to a label
 
-1. Select an event-capable control and click 組裝事件邏輯 near the top of Properties. The label changes to 編輯事件步驟 once a program exists.
-2. Choose KeyAdapter · keyReleased or ActionListener · actionPerformed where available. A text field can respond to Enter and a button to a click. JTextArea supports keyReleased. JLabel and JPanel have no composer entry.
+1. Add a JTextField and a JLabel. Select the field to see its type, editable Java variable name (such as `textField1`) and common methods. Click a method to copy a snippet using the actual variable name.
+2. Double-click the field and choose **KeyAdapter · keyReleased**, the default for new text fields. For mouse paste and other document changes, choose **DocumentListener** instead.
+3. Under 快速連接文字, read the field with `getText()` and update the label with `setText(String)`. Click 加入讀取與更新, check the preview and click 套用步驟. Existing steps can be edited or expanded with another pair.
+4. Save, export, compile and run the Java file. Typing `abc` updates the label to `abc`. Clearing the field clears the label. The design canvas does not execute events.
+
+### Navigate between controls and Java
+
+- Switch between Design (設計), Split (並排) and Code (程式碼). Wide windows start in Split. Narrower views can use 查看對應 Java. Split stacks the panes when space is limited.
+- Select a control on the canvas or in the tree to highlight its declaration and initialization, settings and related events. Jump by line range and copy the section or the entire source. Click a mapped line or variable to select the corresponding control, or use the up/down keys and Enter in the preview.
+- The read-only preview shares its generator with export. Commit properties with Tab or click elsewhere. Dragging updates the preview on release. No reverse import from handwritten Java or overwriting existing files.
+
+### Compose event logic
+
+1. Double-click a supported control, press Enter with the selected control on the focused canvas or click 組裝事件邏輯 in Properties. The label changes to 編輯事件步驟 once a program exists.
+2. Choose keyReleased, ActionListener (Enter or button clicks), DocumentListener (text changes) or ItemListener (selection changes) where available. Combo box changes may fire twice. Direct and indirect writes back to a triggering document are rejected. JLabel and JPanel have no composer entry.
 3. Pick a step and click 新增步驟. Loops and conditions have separate insertion rows, with a colored line marking the nested body. Move steps up or down, delete, undo or redo. The preview shows exactly the binding method exported for the selected event.
 4. Click 套用步驟 to enable configured events and return to the canvas, then save. Ctrl+S applies and saves from the editor. Cancel or Escape discards the draft. Canvas undo restores the entire previous program.
 5. Removing all steps and applying leaves the checked TODO stub. You can then uncheck the event. Renaming controls updates references. Reassign references before deleting a referenced control.
@@ -64,7 +77,7 @@ java MainForm
 
 For example, to count uppercase letters, read text, declare a counter, iterate characters, increment by one inside an A–Z range, then display the counter outside the loop. Assemble each step yourself.
 
-An event supports 48 steps and five levels including the root. Nested loops are unavailable. Java UTF-16 char and int overflow rules apply. Keyboard events require focus and may miss mouse paste operations. Variables are available only after declaration within their scope. Avoid clashes with controls, classes and other variables. Resolve numbered errors before applying. The outer file schema remains v1. Use 1.3.0 or later for designs containing event programs.
+An event supports 48 steps and five levels including the root. Nested loops are unavailable. Java UTF-16 char and int overflow rules apply. Keyboard events require focus and may miss mouse paste operations. Variables are available only after declaration within their scope. Avoid clashes with controls, classes and other variables. Resolve numbered errors before applying. The outer file schema remains v1. Use 1.4.0 or later for programs containing document or item steps.
 
 ## 2. Offline knowledge base
 

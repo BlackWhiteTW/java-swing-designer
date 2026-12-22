@@ -1,0 +1,50 @@
+body {min-width:0;grid-template-rows:auto minmax(0,1fr) auto}
+header,#java-tools,#modes {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#modes {gap:1px}
+#modes [aria-pressed=true] {background:var(--vscode-button-background);color:var(--vscode-button-foreground);outline:1px solid var(--blue)}
+#studio[data-mode=design] #java,#studio[data-mode=code] :is(#designer,aside:first-child) {display:none}
+#studio[data-mode=code] {grid-template-columns:minmax(0,1fr) 230px}
+#studio[data-mode=split] {grid-template-columns:140px minmax(0,1.1fr) minmax(0,1fr) 226px}
+#java-tools {padding:7px 9px;border-bottom:1px solid var(--edge);font-size:12px}
+#java-tools strong {font-size:12px;min-width:0;flex:1 1 100%;overflow-wrap:anywhere;font-family:var(--vscode-editor-font-family,monospace)}
+#java-tools select {width:auto;flex:1;min-width:100px}
+#java-code {position:relative;overflow:auto;flex:1;font:var(--vscode-editor-font-size,13px)/1.6 var(--vscode-editor-font-family,monospace);background:var(--vscode-editor-background);color:var(--vscode-editor-foreground)}
+.java-line {white-space:pre;width:max-content;min-width:100%;padding-right:10px;min-height:1.6em}
+.java-line::before {content:attr(data-line);display:inline-block;text-align:right;width:4ch;padding:0 1ch;margin-right:1ch;color:var(--vscode-editorLineNumber-foreground);user-select:none}
+.java-line[data-kind] {cursor:pointer}
+.java-line.related {background:var(--vscode-editor-inactiveSelectionBackground,#478bca33);box-shadow:inset 2px 0 var(--blue)}
+.java-line[data-kind]:hover,#java-code:focus .cursor {outline:1px solid var(--blue);outline-offset:-1px}
+.java-line .comment {color:var(--muted);font-style:italic}
+.java-line .literal,.java-line .number {color:var(--vscode-debugTokenExpression-string,#a31515)}
+.java-line .keyword {color:var(--vscode-textLink-foreground,#0000a0);font-weight:600}
+.java-line .type {color:var(--vscode-symbolIcon-classForeground,#267f99)}
+.java-line .reference {color:var(--vscode-textLink-foreground,#005fb8)}
+.java-line .reference:hover {text-decoration:underline}
+#java-methods summary {font-size:12px;cursor:pointer;padding:2px 0}
+#properties #java-methods button {background:transparent;color:inherit;margin-top:4px;white-space:normal;overflow-wrap:anywhere;border-left:2px solid var(--edge)}
+#properties #java-methods button:hover {background:var(--vscode-list-hoverBackground);border-left-color:var(--blue)}
+#java-methods code {font-size:12px;color:var(--vscode-textLink-foreground,#005fb8)}
+#java-methods small {display:block;color:var(--muted)}
+#properties #view-java {text-align:center}
+#inspector {display:flex;flex-direction:column;min-height:0;padding-bottom:4px}
+#properties {flex:1;overflow:auto;min-height:0;align-content:start}
+#tree {overflow:auto;max-height:25%;flex-shrink:0}
+@media(max-width:1100px) {
+  #studio[data-mode=split] {grid-template-columns:120px minmax(0,1fr) 202px;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  #studio[data-mode=split] aside {grid-row:1/3}
+  #studio[data-mode=split] #inspector {grid-column:3}
+  #studio[data-mode=split] #java {grid-column:2;grid-row:2}
+}
+@media(max-width:660px) {
+  header strong,header .spacer {display:none}
+  #studio[data-mode=code] {grid-template-columns:minmax(0,1fr)}
+  #studio[data-mode=code] #inspector {display:none}
+  #studio:not([data-mode=code]) {grid-template-columns:minmax(0,1fr) 164px;grid-template-rows:auto minmax(0,1fr)}
+  #studio[data-mode=split] {grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
+  #studio:not([data-mode=code]) aside:first-child {padding:3px;grid-column:1/-1;grid-row:1}
+  aside:first-child :is(h2,p) {display:none}
+  #palette {display:flex;gap:4px;overflow:auto}
+  #palette button {width:auto;flex-shrink:0}
+  #studio:not([data-mode=code]) #inspector {grid-column:2;grid-row:2/-1}
+  #studio[data-mode=split] #java {grid-column:1;grid-row:3}
+}

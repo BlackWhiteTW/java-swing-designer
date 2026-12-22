@@ -22,3 +22,7 @@
 .logic-status {font-size:12px;line-height:1.55}
 #properties #compose {text-align:center}
 @media(max-width:830px){.logic-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,1fr)}.logic-preview{border-top:1px solid var(--edge)}.logic-editor,.logic-preview{padding:8px}.logic-step{padding:6px}.logic-owner{min-width:100px}}
+.logic-connect {border-left:3px solid var(--blue);padding:8px 10px;background:var(--vscode-textCodeBlock-background)}
+.logic-connect summary {cursor:pointer;font-weight:600}
+.logic-connect button {margin:8px 0}
+.logic-connect small {display:block;color:var(--muted)}

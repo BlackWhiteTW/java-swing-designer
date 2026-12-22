@@ -5,7 +5,7 @@
 1. 入口為 Swing Designer 的 New / Open 命令及 *.swing.json 的 CustomTextEditorProvider。主機只處理本機檔案，保留 VS Code 文字文件的 dirty、關閉提醒與儲存流程。
 2. Webview 僅載入隨套件提供的 media 資源。左側元件庫、中間模擬畫布、右側屬性和元件樹共享選取狀態。拖曳只在放開時送一筆變更。使用文字節點呈現使用者資料。
 3. media/model.js 是 Node 和 Webview 共用的 v1 資料驗證器。主機重新檢查資料和版本，透過 WorkspaceEdit 更新文件。外部變更以文件為準。錯誤資料不自動修復或覆寫。
-4. src/generator.js 是純函式，同一份模型固定產出同一份 UTF-8 Java 原始碼。主機先儲存設計再用排他建立方式輸出同目錄「類別名.java」。不執行 Java，不讀取既有 Java。無外部相依、遙測或網路請求。
+4. src/generator.js 沿用 media/generator.js 的純函式，同一份模型固定產出同一份 UTF-8 Java 原始碼。主機先儲存設計再用排他建立方式輸出同目錄「類別名.java」。不執行 Java，不讀取既有 Java。無外部相依、遙測或網路請求。
 
 ## v1 結構
 
@@ -45,3 +45,9 @@
 - media/logic.js 僅接受 read、int、each、range、add、show。each 和 range 以 body 陣列保存子區塊。區塊複製外層變數型別與已確認的數字範圍，區塊內的宣告不外洩。名稱及參數必須符合白名單，事件不得包含原始 Java 片段。
 - 預覽與匯出共同產生靜態事件綁定方法，建構子在版面初始化後以具名元件作參數呼叫。未組裝事件繼續使用原有處理方法。避免同一事件綁定兩次。
 - test/LogicSmoke.java 不建立 JFrame。它在 Swing EDT 以實際文字區、按鈕及標籤呼叫生成的綁定方法，送出 KeyEvent 給註冊的 KeyListener，並呼叫 JButton.doClick。測試覆蓋空白、英文字母、數字、混合文字、刪除與重算，另以大寫字母計數驗證同一組步驟可重用。scripts/webview.cjs 也會對從介面操作匯出的原始碼執行相同測試。
+
+## 1.4.0 雙向定位與文字連接
+
+- media/generator.js 的 preview 回傳 source 和 rows。每行記錄原始文字、區段、所屬元件和關聯元件，陣列從 0 起算，介面行號從 1 起算。generate 直接取同一結果的 source。media/preview.js 使用文字節點著色和呈現，不把設計文字當 HTML。
+- 仍以唯一的元件名引用。改名同步更新來源、目的與面板參照，提交時驗證，預覽資料隨設計重建，不寫入 JSON。滑鼠放開才提交拖曳。雙擊及屬性按鈕共用事件編輯器。
+- logic.version 仍為 1，新增 document、item 陣列搭配 documentEvent、itemEvent。快速連接只附加 read 和 show 步驟。模型驗證每個 DocumentListener 的寫入目標，以深度優先走訪阻擋循環。主機與 Webview 執行相同驗證。

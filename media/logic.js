@@ -3,7 +3,9 @@
 (function(root) {
   const events = {
     keyReleased:{flag:'keyEvent',title:'KeyAdapter · keyReleased'},
-    action:{flag:'action',title:'ActionListener · actionPerformed'}
+    action:{flag:'action',title:'ActionListener · actionPerformed'},
+    document:{flag:'documentEvent',title:'DocumentListener · 文字變更'},
+    item:{flag:'itemEvent',title:'ItemListener · 選項改變'}
   };
   const textTypes=['JTextField','JTextArea','JLabel'];
   const keys={
@@ -34,6 +36,8 @@
       const list=[];
       if (actions.includes(c.type)) list.push('action');
       if (!['JPanel','JLabel'].includes(c.type)) list.push('keyReleased');
+      if (['JTextField','JTextArea','JPasswordField'].includes(c.type)) list.push('document');
+      if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) list.push('item');
       return list;
     }
 
@@ -117,6 +121,7 @@
                 break;
               case 'show': {
                 const target=reference(b.target);
+                check(event!=='document' || target.name!==owner.name,'DocumentListener 不能回寫觸發中的文字元件');
                 const type=scope.get(b.value);
                 check(type==='int'||type==='String','請選用此範圍內已宣告的 String 或 int 變數');
                 if (type==='String' && target.type==='JLabel')
@@ -132,17 +137,26 @@
         }
       }
       const key=event==='keyReleased';
-      block(steps,new Map(),key?4:3,[],false,new Set());
-      const name=(key?'bindKey_':'bindAction_')+owner.name;
+      block(steps,new Map(),key || event==='document'?4:3,[],false,new Set());
+      const name=({keyReleased:'bindKey_',action:'bindAction_',document:'bindDocument_',item:'bindItem_'})[event]+owner.name;
       const params=Array.from(refs.values(),c=>c.type+(['JList','JComboBox'].includes(c.type)?'<String>':'')+' '+c.name);
       const method=['    private static void '+name+'('+params.join(', ')+') {'];
       if (key) {
         method.push('        '+owner.name+'.addKeyListener(new java.awt.event.KeyAdapter() {',
           '            @Override public void keyReleased(java.awt.event.KeyEvent _event) {',
           ...lines,'            }','        });');
-      } else method.push('        '+owner.name+'.addActionListener(_event -> {',...lines,'        });');
+      } else if (event==='document') {
+        method.push('        '+owner.name+'.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {',
+          '            private void updateText() {',...lines,'            }');
+        for (const callback of ['insertUpdate','removeUpdate','changedUpdate'])
+          method.push('            @Override public void '+callback+'(javax.swing.event.DocumentEvent _event) { updateText(); }');
+        method.push('        });');
+      } else {
+        const listener=event==='item'?'addItemListener':'addActionListener';
+        method.push('        '+owner.name+'.'+listener+'(_event -> {',...lines,'        });');
+      }
       method.push('    }');
-      return {method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
+      return {owner:owner.name,refs:[...refs.keys()],method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
     }
 
     function programs(design,c) {

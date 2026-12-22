@@ -49,10 +49,18 @@ function change(update, rebuild = true) {
   }
   render(rebuild);
 }
+function editEvent() {
+  const c=current();
+  if (!c || !SwingModel.logic.available(c).length || $('composer')) return;
+  SwingComposer.open(design,c,next=>change(()=>{
+    design.components[design.components.indexOf(c)]=next;
+  }),()=>$('save').click());
+}
 function select(name) {
   if (!design) return;
   selected = name;
   render();
+  SwingPreview.reveal();
   canvas.focus({preventScroll:true});
 }
 function remove() {
@@ -72,6 +80,18 @@ function fit(c) {
   c.x = limit(c.x, design.width - c.w);
   c.y = limit(c.y, design.height - c.h);
 }
+// Try free space below or beside existing controls for palette clicks only.
+function place(c) {
+  const widgets=design.components.filter(item=>!item.parent);
+  const free=(x,y)=>x+c.w<=design.width && y+c.h<=design.height && !widgets.some(other=>
+    x<other.x+other.w && x+c.w>other.x && y<other.y+other.h && y+c.h>other.y);
+  if (free(c.x,c.y)) return;
+  const xs=[20,...widgets.map(item=>snap(item.x+item.w+10)),0];
+  const ys=[20,...widgets.map(item=>snap(item.y+item.h+10)),0];
+  for (const x of new Set(xs)) for (const y of new Set(ys)) {
+    if (free(x,y)) {c.x=x;c.y=y;return;}
+  }
+}
 function add(type,x,y) {
   if (!design || !Object.hasOwn(types,type)) return;
   change(() => {
@@ -82,6 +102,7 @@ function add(type,x,y) {
     const offset = 20 + design.components.length * 20 % 180;
     const c = {type,name:base + index, x:snap(x ?? offset), y:snap(y ?? offset),w,h};
     fit(c);
+    if (x===undefined && y===undefined) place(c);
     if (text !== undefined) c.text = text;
     if (type === 'JButton') c.action = true;
     if (type === 'JRadioButton') c.group = 'group1';
@@ -131,6 +152,15 @@ canvas.onpointerdown = e => { if (e.target === canvas) select(''); };
 function rect(el,c) {
   Object.assign(el.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'});
 }
+// Pointer capture and rebuilding on selection can replace the DOM target between clicks.
+let lastTap;
+function tap(item,e) {
+  if (lastTap && item===lastTap.item && e.timeStamp-lastTap.time<500 &&
+      Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<5) {
+    lastTap=null;
+    editEvent();
+  } else lastTap={item,time:e.timeStamp,x:e.clientX,y:e.clientY};
+}
 function widget(c,parent) {
   const el = node('div',parent);
   el.dataset.name = c.name;
@@ -174,11 +204,18 @@ function widget(c,parent) {
     el.textContent = prefix + (c.items?.[c.selectedIndex??0] ?? c.text ?? '');
   }
   if (selected === c.name && !c.parent) node('i',el).className = 'handle';
+  el.ondblclick=e=>{
+    e.stopPropagation();
+    if (!drag && !e.target.classList.contains('handle')) {
+      select(c.name);
+      editEvent();
+    }
+  };
   el.onpointerdown = e => {
     e.stopPropagation();
     if (e.button !== 0 || drag) return;
     e.preventDefault();
-    if (c.parent) return select(c.name);
+    if (c.parent) {select(c.name);tap(c,e);return;}
     // Blurring an edited property can rebuild every widget during this event.
     const index = design.components.indexOf(c);
     const resize = e.target.classList.contains('handle');
@@ -213,9 +250,15 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('pointerup', e => {
   if (!drag || e.pointerId !== drag.id) return;
-  const {result} = drag;
+  const {result,moved,resize} = drag;
   drag = null;
-  change(() => Object.assign(current(),result));
+  if (moved || resize) {
+    lastTap=null;
+    change(() => Object.assign(current(),result));
+  } else {
+    render();
+    tap(current(),e);
+  }
 });
 document.addEventListener('pointercancel', () => { if (drag) { drag=null; render(); } });
 
@@ -255,7 +298,7 @@ function properties(c) {
         delete c.parent;
         fit(c);
       } else target[key] = v;
-    }, ['parent','items','layout'].includes(key));
+    }, ['name','parent','items','layout'].includes(key));
     input.onkeydown = e => { if (e.key === 'Enter' && kind !== 'textarea') input.blur(); };
     return input;
   }
@@ -272,11 +315,13 @@ function properties(c) {
     const compose=node('button',box,c.logic?'編輯事件步驟':'組裝事件邏輯');
     compose.id='compose';
     compose.className='primary';
-    compose.onclick=()=>SwingComposer.open(design,c,next=>change(()=>{
-      design.components[design.components.indexOf(c)]=next;
-    }),()=>$('save').click());
+    compose.onclick=editEvent;
   }
-  field('元件名稱','name');
+  field('Java 變數名','name');
+  const view=node('button',box,'查看對應 Java →');
+  view.id='view-java';
+  view.onclick=()=>SwingPreview.mode(window.innerWidth<660?'code':'split');
+  SwingPreview.guide(box,c);
   if (c.type !== 'JPanel') field('容器','parent','select', [['','JFrame'], ...design.components
     .filter(item => item.type === 'JPanel').map(p => [p.name,p.name])]);
   if (!c.parent) {
@@ -383,7 +428,13 @@ function render(rebuild = true) {
         branch(child.name,'　　↳ ' + child.name);
     }
   }
-  if (rebuild) properties(c);
+  if (rebuild) {
+    properties(c);
+    if ($('properties').dataset.owner!==selected) $('properties').scrollTop=0;
+    $('properties').dataset.owner=selected;
+  }
+  tree.querySelector('.active')?.scrollIntoView?.({block:'nearest'});
+  SwingPreview.update();
   status(c ? c.name + '　·　' + (c.parent ? '由面板排列':'拖動調整位置，右下角調整大小') :
     design.className + '.java　·　' + design.components.length + ' 個元件　·　匯出至設計檔所在資料夾');
 }
@@ -405,6 +456,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches('input,textarea,select')) return;
+  if ((e.target.closest('#java') || $('studio').dataset.mode==='code') &&
+      !(mod && ['z','y'].includes(key))) return;
+  if (e.key==='Enter' && e.target===canvas) {editEvent();return;}
   if (mod && key==='d' && current()) {
     e.preventDefault();e.stopPropagation();duplicate();return;
   }
@@ -433,12 +487,19 @@ window.addEventListener('message', e => {
     render();
   } else if (m.kind === 'invalid') {
     design = null;
+    SwingPreview.reset();
     undo.length = redo.length = 0;
     for (const id of ['save','export','undo','redo']) $(id).disabled = true;
     $('title').textContent = $('size').textContent = '';
     drag = null;
     for (const id of ['canvas','tree','properties']) $(id).replaceChildren();
     status('讀取失敗，請用文字編輯器修正設計檔。' + m.error,true);
-  } else if (m.kind === 'status') status(m.text);
+  } else if (m.kind === 'status') {
+    status(m.text);
+    if ($('logic-status') && $('logic-status').textContent==='正在複製事件方法…')
+      $('logic-status').textContent=m.text;
+  }
 });
+SwingPreview.reset();
+SwingPreview.mode(window.innerWidth>=1100?'split':'design');
 host.postMessage({kind:'ready'});
