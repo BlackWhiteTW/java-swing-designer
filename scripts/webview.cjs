@@ -15,7 +15,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(),'swing-ui-'));
 const file = path.join(dir,'Form.swing.json');
 const target = path.join(dir,'MainForm.java');
 const group = {tabs:[]};
-let provider, listener, document, panel, win, receive, clipboard;
+let sidebar, provider, listener, document, panel, win, receive, clipboard;
 const $ = selector => win.document.querySelector(selector);
 const wait = async predicate => {
   for (let i=0;i<1500;i++) {
@@ -62,6 +62,9 @@ function openDoc(resource) {
 }
 const api = {
   Uri:{file:uri,joinPath:(resource,...parts)=>uri(path.join(resource.fsPath,...parts))},
+  TreeItemCollapsibleState:{None:0},
+  TreeItem:class {constructor(label,collapsibleState){Object.assign(this,{label,collapsibleState});}},
+  ThemeIcon:class {constructor(id){this.id=id;}},
   TabInputText:class {}, TabInputCustom:class {}, Range:class {},
   WorkspaceEdit:class {replace(resource,range,text){this.text=text;}},
   commands:{
@@ -76,6 +79,10 @@ const api = {
   },
   window:{
     tabGroups:{activeTabGroup:group,close:tab=>{group.tabs=group.tabs.filter(t=>t!==tab);}},
+    registerTreeDataProvider:(id,tree)=>{
+      sidebar={id,tree};
+      return {dispose(){sidebar=undefined;}};
+    },
     registerCustomEditorProvider:(id,p)=>{provider=p;},
     showSaveDialog:async()=>uri(path.join(dir,'Form')),
     showOpenDialog:async()=>[uri(file)],
@@ -143,8 +150,45 @@ test('startup leaves dirty, invalid and user-associated files alone',async()=>{
   api.window.activeTextEditor=undefined;
 });
 
+function sidebarItems() {
+  const {tree}=sidebar;
+  return tree.getChildren().map(row=>tree.getTreeItem(row));
+}
+function clickTool(label) {
+  const item=sidebarItems().find(row=>row.label===label);
+  assert(item?.command, 'missing sidebar action: '+label);
+  return commands.get(item.command.command)(...(item.command.arguments || []));
+}
+
+test('Activity Bar → registered native tools, edition and event guidance',()=>{
+  const {contributes,main,version}=require(path.join(root,'package.json'));
+  const [container]=contributes.viewsContainers.activitybar;
+  assert.equal(container.title,'Java Swing Designer');
+  assert.match(fs.readFileSync(path.join(root,container.icon),'utf8'),/viewBox="0 0 24 24"/);
+  const [view]=contributes.views[container.id];
+  assert.equal(view.id,sidebar.id);
+  assert.equal(view.type || 'tree','tree');
+  const rows=sidebarItems();
+  for (const row of rows) {
+    assert(row.iconPath instanceof api.ThemeIcon && row.tooltip);
+    assert.equal(row.collapsibleState,api.TreeItemCollapsibleState.None);
+    assert.deepEqual(sidebar.tree.getChildren(row),[]);
+    if (row.command) {
+      assert(commands.has(row.command.command));
+      assert(contributes.commands.some(c=>c.command===row.command.command));
+    }
+  }
+  assert.deepEqual(rows.filter(row=>row.command).map(row=>row.command.command),
+    ['new','open','reference','library','access'].map(name=>'swingDesigner.'+name));
+  const hints=rows.filter(row=>!row.command);
+  assert.equal(hints.length,2);
+  assert.equal(hints[0].label,'事件與程式邏輯');
+  assert.match(hints[0].tooltip,/選取.*組裝事件邏輯/);
+  assert.equal(hints[1].label,(main.startsWith('./enhanced/')?'Enhanced ':'Standard ')+version);
+});
+
 test('New → drop → properties → undo/redo → save → Open → export without overwrite',async()=>{
-  await command('new');
+  await clickTool('建立 Swing 設計');
   await wait(()=>$('#prop-className'));
   const canvas=$('#canvas');
   const drop = new win.MouseEvent('drop',{clientX:113,clientY:66,cancelable:true});
@@ -161,7 +205,7 @@ test('New → drop → properties → undo/redo → save → Open → export wit
   const [button]=JSON.parse(fs.readFileSync(file,'utf8')).components;
   assert.deepEqual([button.name,button.text,button.x,button.y],['submit','確認 < & "',110,70]);
   panel.dispose();
-  await command('open');
+  await clickTool('開啟 .swing.json');
   await wait(()=>$('.JButton'));
   assert.equal($('.JButton').textContent,button.text);
   $('#export').click();
@@ -226,7 +270,7 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   ui.visibleTextEditors=[dest];
   ui.onDidChangeActiveTextEditor=fn=>{active=fn;return {dispose(){active=null;}};};
   ui.onDidChangeVisibleTextEditors=fn=>{visibility=fn;return {dispose(){visibility=null;}};};
-  await command('reference');
+  await clickTool('Java 離線速查');
   await wait(()=>$('#insert') && !$('#insert').disabled);
   const count=()=>$('#results').children.length;
   assert.equal(count(),40);
@@ -323,7 +367,7 @@ test('local search panel → select folder → question → open exact lines →
   api.workspace.openTextDocument=async resource=>({uri:resource,lineAt:n=>({text:fs.readFileSync(resource.fsPath,'utf8').split('\n')[n]})});
   api.Range=class {constructor(...args){this.args=args;}};
   api.window.showTextDocument=async (doc,opts)=>{shown=[doc.uri.fsPath,...opts.selection.args];};
-  await command('library');
+  await clickTool('本機文件檢索');
   await tick();
   const enhanced=require(path.join(root,'package.json')).main.includes('enhanced');
   assert.equal(Boolean($('#configure')),enhanced);
@@ -382,7 +426,7 @@ test('Access assistant → driver / database → exclusive save and classpath',a
   const sample=path.join(dir,'AccessInfo.java');
   api.window.showOpenDialog=async opts=>[uri(opts.canSelectFolders?driver:db)];
   api.window.showSaveDialog=async()=>uri(sample);
-  await command('access');await tick();
+  await clickTool('Access / JDBC 連線助手');await tick();
   $('#driver').click();
   await wait(()=>$('#checks').textContent.includes('已找到'));
   assert.equal($('#checks').textContent.match(/已找到/g).length,5);

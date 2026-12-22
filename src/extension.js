@@ -139,6 +139,7 @@ async function resolve(document, panel, media) {
 function activate(context,searchEngine) {
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
   context.subscriptions.push(
+    require('./sidebar').register(vscode, searchEngine ? 'Enhanced' : 'Standard'),
     require('./access').register(vscode,media,webviewHtml,report),
     require('./searchPanel').register(vscode,media,webviewHtml,report,searchEngine),
     require('./reference').register(vscode, media, webviewHtml, report),

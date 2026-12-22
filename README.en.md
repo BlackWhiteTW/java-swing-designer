@@ -1,4 +1,4 @@
-# Swing Designer 1.3.0
+# Swing Designer 1.3.1
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,8 +8,8 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.3.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.3.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.3.1.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.3.1.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
 Both use the same extension ID, `local-swing.java-swing-designer`. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 
@@ -20,8 +20,14 @@ The CPU engine averages normalized word embeddings, matches known Chinese words 
 ## Quick start
 
 1. In desktop VS Code 1.85 or newer, press Ctrl+Shift+X → … → Install from VSIX… and select the installer. Reload if prompted.
-2. Press Ctrl+Shift+P and search for Swing Designer. Design and lookup require neither Node nor a Java extension. Compiling generated code requires JDK 8 or newer.
+2. Click Java Swing Designer in the Activity Bar. Design and lookup require neither Node nor a Java extension. Compiling generated code requires JDK 8 or newer.
 3. Use a local window for file search and Access. Avoid network drives, synced private files and untrusted sources.
+
+### Start from the sidebar
+
+1. Click the window icon for **Java Swing Designer** in the VS Code Activity Bar on the left. If hidden, right-click the Activity Bar and check Java Swing Designer.
+2. Click 建立 Swing 設計 to create a design or 開啟 .swing.json to open one. Java 離線速查 opens the offline reference, 本機文件檢索 searches local files and Access / JDBC 連線助手 opens the connection assistant. The last row shows your edition and version.
+3. 事件與程式邏輯 is a hint. Select a supported component in the designer, then click 組裝事件邏輯 or 編輯事件步驟 on the right. The existing Ctrl+Shift+P commands remain available.
 
 ## 1. Swing designer
 
@@ -105,4 +111,4 @@ Coverage describes the tools and generic examples. Your instructor determines ex
 
 Use Node.js 18+ and JDK 17+. Run `npm test`, then `npm ci --ignore-scripts` and `npm run test:webview` for jsdom tests. Run `npm run build:editions`, then `vsce package --no-dependencies --skip-license` with distinct `--out` paths in dist/standard and dist/enhanced.
 
-Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The composer tests execute compiled Swing listeners headlessly. The jsdom and VS Code API doubles cannot verify native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).
+Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The composer tests execute compiled Swing listeners headlessly. The jsdom and VS Code API doubles test sidebar registration and all five actions. They cannot verify Activity Bar rendering across themes, native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).

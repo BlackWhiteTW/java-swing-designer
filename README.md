@@ -1,4 +1,4 @@
-# Swing Designer 1.3.0
+# Swing Designer 1.3.1
 
 繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
@@ -8,8 +8,8 @@
 
 | 版本 | 安裝檔 | 使用方式 |
 |---|---|---|
-| 普通版 Standard | `java-swing-designer-standard-1.3.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
-| 強化版 Enhanced | `java-swing-designer-enhanced-1.3.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+| 普通版 Standard | `java-swing-designer-standard-1.3.1.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.3.1.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
 兩版使用同一識別碼 `local-swing.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
@@ -18,8 +18,14 @@
 ## 快速開始
 
 1. 使用桌面版 VS Code 1.85 以上。按 Ctrl+Shift+X →「…」→ Install from VSIX…，選取安裝檔。依提示重載。
-2. 按 Ctrl+Shift+P 搜尋 Swing Designer。使用設計器和查閱工具不需安裝 Node 或 Java 擴充套件。編譯生成的程式須另備 JDK 8 以上。
+2. 點活動列的 Java Swing Designer。使用設計器和查閱工具不需安裝 Node 或 Java 擴充套件。編譯生成的程式須另備 JDK 8 以上。
 3. 本機文件檢索及 Access 助手請使用本機視窗。不要選擇網路磁碟、同步中的私人資料或不可信任的檔案。
+
+### 從側欄開始
+
+1. 點 VS Code 左側活動列的視窗圖示 **Java Swing Designer**。若圖示被隱藏，在活動列按右鍵勾選同名項目。
+2. 點「建立 Swing 設計」或「開啟 .swing.json」。也可直接點「Java 離線速查」、「本機文件檢索」或「Access / JDBC 連線助手」。清單底部顯示版別與版本號。
+3. 「事件與程式邏輯」是操作提示。請在設計器選取支援事件的元件，再按右側「組裝事件邏輯」或「編輯事件步驟」。原有 Ctrl+Shift+P 命令仍可使用。
 
 ## 一、Swing 視覺設計器
 
@@ -103,4 +109,4 @@ java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
 
 使用 Node.js 18+、JDK 17+。執行 `npm test`，再以 `npm ci --ignore-scripts` 安裝開發用 jsdom 並執行 `npm run test:webview`。建置時用 `npm run build:editions`，分別在 dist/standard 和 dist/enhanced 執行 `vsce package --no-dependencies --skip-license` 並指定不同的 `--out` 路徑。
 
-測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。組裝器測試會執行編譯後的無頭 Swing 事件。操作介面使用 jsdom 與模擬 VS Code API，不能取代原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。
+測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。組裝器測試會執行編譯後的無頭 Swing 事件。工具清單註冊、五項點選和介面流程使用 jsdom 與模擬 VS Code API，不能取代活動列主題顯示、原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。

@@ -3,7 +3,7 @@
   "publisher": "local-swing",
   "displayName": "Swing Designer Standard 離線介面設計器",
   "description": "拖曳設計 Swing、設定外觀、組裝事件、匯出 Java 8、離線速查與本機文件檢索。",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "activationEvents": [
     "onStartupFinished"
   ],
@@ -80,7 +80,24 @@
         ],
         "priority": "default"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "swingDesigner",
+          "title": "Java Swing Designer",
+          "icon": "media/swing-designer.svg"
+        }
+      ]
+    },
+    "views": {
+      "swingDesigner": [
+        {
+          "id": "swingDesigner.tools",
+          "name": "工具"
+        }
+      ]
+    }
   },
   "repository": {
     "type": "git",
