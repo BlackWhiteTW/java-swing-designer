@@ -52,3 +52,20 @@ section {display:flex;flex-direction:column;min-width:0;min-height:0;border-inli
 footer {border-top:1px solid var(--edge);overflow-wrap:anywhere}
 .error {color:var(--vscode-errorForeground)}
 @media(max-width:840px){main{grid-template-columns:112px minmax(140px,1fr) 174px}aside{padding-inline:6px}#palette button b,strong span{display:none}#workspace{padding:8px}header{gap:4px;padding:6px}strong{margin-right:0}}
+
+#properties h3 {font-size:12px;margin:6px 0 0;border-top:1px solid var(--edge);padding-top:8px}
+#properties .colors {display:flex;gap:6px}
+#properties .colors input[type=color] {flex:0 0 36px;height:30px;padding:2px;cursor:pointer}
+#properties datalist {display:none}
+#properties button {margin:0}
+#properties input[type=number] {min-width:0}
+#properties label {min-width:0}
+#properties select {text-overflow:ellipsis}
+.JPasswordField,.JList {background:white;border:1px solid #96a2af;justify-content:start;padding:4px}
+.JList {flex-direction:column;align-items:stretch;border-right:10px solid #d6dbe2}
+.JList .chosen {background:#246aba;color:white}
+.JPanel.flow {display:flex;flex-wrap:wrap;align-content:start;justify-content:start;padding:5px}
+.JPanel.flow>.widget {flex-shrink:0}
+.widget.disabled {opacity:.55}
+#palette button {overflow:visible}
+@media(min-width:1020px){main{grid-template-columns:158px minmax(160px,1fr) 248px}}

@@ -1,0 +1,87 @@
+# Swing Designer 1.2.0
+
+[繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
+
+Design Swing forms, look up local documents and prepare Access connections in desktop VS Code. The extension runs offline without telemetry, remote services, generative AI or automatic problem solving.
+
+## Choose one edition
+
+| Edition | Installer | Features |
+|---|---|---|
+| Standard | `java-swing-designer-standard-1.2.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.2.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+
+Both use the same extension ID, `local-swing.java-swing-designer`. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
+
+Enhanced starts with keyword search. For study, open 本機文件檢索, select 啟用本機 AI 語意搜尋, confirm and pick a previously obtained [fastText text vector file](https://fasttext.cc/docs/en/crawl-vectors.html) such as cc.zh.300.vec.gz. Use a licensed UTF-8 .vec or .vec.gz with a count and dimension header followed by one token and space-separated vector per line. Binary .bin models are unsupported. Limits are 50,000 rows, 2–512 dimensions and 240 MiB of decompressed input. No model download occurs. Disabling the feature, clearing the index or closing the panel releases the model.
+
+The CPU engine averages normalized word embeddings, matches known Chinese words longest first, splits some camelCase identifiers and combines cosine similarity with keywords. It cannot reliably interpret complex contexts or negation. With a missing or invalid model, an unknown query or no document vectors, the panel reports its fallback to keyword search. Similarity is not an accuracy estimate.
+
+## Quick start
+
+1. In desktop VS Code 1.85 or newer, press Ctrl+Shift+X → … → Install from VSIX… and select the installer. Reload if prompted.
+2. Press Ctrl+Shift+P and search for Swing Designer. Design and lookup require neither Node nor a Java extension. Compiling generated code requires JDK 8 or newer.
+3. Use a local window for file search and Access. Avoid network drives, synced private files and untrusted sources.
+
+## 1. Swing designer
+
+- Use New for a new MainForm.swing.json or Open for existing v1 designs. If JSON appears on first open, select 在設計器開啟. To edit the JSON, use Reopen Editor With… → Text Editor.
+- Click or drag a toolbox control onto the canvas. Select the title or JFrame in the tree to edit class, title, dimensions and closing event. Move root controls by dragging, resize from the lower right or toggle 10 px snapping.
+- Edit names, geometry, text, initial values, enabled state and applicable editability. Tab or click away to apply. Choose a Java logical font or enter a local name, 6–96 point size, bold and italic. Pick colors or enter #RRGGBB. Panels only expose background. Font availability and Swing look and feel may affect the result.
+- Ctrl+D duplicates a control or empty panel. Arrow keys move by one pixel, Shift+arrows by ten. Delete removes a control, including any children of a deleted panel. Ctrl+Z / Ctrl+Y undo and redo.
+- Available controls are JLabel, JTextField, JPasswordField, JTextArea, JButton, JCheckBox, JRadioButton, JComboBox, JList, JTable and JPanel. Equal radio group names enforce exclusivity. Enter one item or column per line. Passwords have no initial value. Empty tables, lists and text areas get scroll panes.
+- Root controls are absolutely positioned. Assign one level of JPanel using the container property. GridLayout divides space evenly. Left-aligned FlowLayout wraps controls using their specified sizes. Children follow insertion order. BorderLayout and BoxLayout are examples only. No multi-selection alignment or distribution, JTabbedPane or reverse Java import.
+- Applicable controls provide ActionListener including Enter, ItemListener, KeyAdapter keyReleased / keyTyped, DocumentListener and a frame WindowAdapter. Key events require focus. Default button, alignment and text wrapping are available. Handlers contain TODOs.
+- Save and export Java. Files are created beside the design and never overwrite existing source. Finish layout before writing handlers. For subsequent exports use a new class name and merge changes manually.
+
+```sh
+javac -encoding UTF-8 MainForm.java
+java MainForm
+```
+
+## 2. Offline knowledge base
+
+**Java 離線速查** includes 40 examples, 38 Java, one SQL and one CMD. Filter by category, name or keywords. Copy code or insert at one empty cursor in a visible local .java file or untitled Java document. SQL and CMD are copy-only. Use a blank Main.java for complete programs. Supply surrounding declarations for snippets. Test file and database modifications on copies.
+
+**本機文件檢索** indexes only explicitly selected files or a folder and its descendants. Choose saved UTF-8 .java, .md or .txt files. Each selection replaces the index. Search for a phrase such as 如何讀取文字檔 or BufferedReader. Keyword lookup uses Chinese bigrams, common Java aliases and fuzzy alphanumeric spelling. Click a filename and line range to open a source passage. Up to 20 results are shown. Refresh after saving changes.
+
+The index stays in memory until cleared or closed. Symlinks, hidden files and common build subdirectories are skipped. Limits are 256 KiB per file, 300 files, 3 MiB total, 3,000 passages, 6,000 entries visited and 12 levels. Check the original text before relying on a match.
+
+## 3. Access / JDBC assistant
+
+1. Run Access / JDBC 連線助手. Select a trusted driver folder containing only the following five files. Filename and ZIP signature checks cannot establish authenticity or internal versions.
+
+   - `ucanaccess-3.0.3.1.jar`
+   - `jackcess-2.1.3.jar`
+   - `hsqldb.jar`
+   - `commons-lang-2.6.jar`
+   - `commons-logging-1.1.1.jar`
+
+2. Choose your local .mdb or .accdb, review the template and create AccessInfo.java. Existing files are protected. Chinese names and spaces are supported. Avoid semicolons and linked tables. No drivers or databases are supplied.
+3. Review the relative or absolute paths and run the generated commands manually in PowerShell or your local shell.
+
+```powershell
+javac -encoding UTF-8 -cp ".;driver\*" AccessInfo.java
+java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
+```
+
+The helper uses read-only Jackcess access and JDBC DatabaseMetaData to print table names, column names and types. The driver may create an in-memory mirror. Back up your trusted, standalone, unencrypted database first. The extension never launches JARs or runs SQL. Check the classpath for missing classes and the file format, permissions and driver compatibility for SQLExceptions.
+
+## Practice topic coverage
+
+| Exercises | Included topics |
+|---|---|
+| 1–3 | Scanner, DecimalFormat, Math, strings, loops, arrays, sorting, bases, GCD, RLE, matrices |
+| 4 | Recursion, DFS, backtracking, DP, greedy selection, BigInteger combinations |
+| 5–6 | Constructors, overloading, overriding, abstract classes, interfaces, inheritance, polymorphism |
+| 7 | Files / Paths, buffered I/O, exceptions, Thread, synchronized |
+| 8–9 | Layouts, events, JOptionPane, form input, empty defaults, reset, exit, colors, line wrapping |
+| 10 | JDBC, LIKE, PreparedStatement, ResultSetMetaData, DefaultTableModel, JTable, selection and keyboard events |
+
+Coverage describes the tools and generic examples. Your instructor determines exam content, permitted tools and grading.
+
+## Development and verification
+
+Use Node.js 18+ and JDK 17+. Run `npm test`, then `npm ci --ignore-scripts` and `npm run test:webview` for jsdom tests. Run `npm run build:editions`, then `vsce package --no-dependencies --skip-license` with distinct `--out` paths in dist/standard and dist/enhanced.
+
+Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The jsdom and VS Code API doubles cannot verify native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).

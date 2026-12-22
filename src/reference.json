@@ -186,7 +186,7 @@
     "tags": "JDBC UCanAccess access mdb accdb DriverManager connection Class.forName classpath 資料庫 3.0.3.1",
     "desc": "完整範例：需要另備 UCanAccess 與相依 JAR。資料庫檔放在工作目錄。",
     "code": "import java.sql.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String url = \"jdbc:ucanaccess://students.mdb\";\n        try {\n            Class.forName(\"net.ucanaccess.jdbc.UcanaccessDriver\");\n            try (Connection con = DriverManager.getConnection(url)) {\n                System.out.println(\"Connected\");\n            }\n        } catch (ClassNotFoundException | SQLException e) {\n            e.printStackTrace();\n        }\n    }\n}",
-    "tip": "若把所有驅動 JAR 放在 lib/：\nWindows：javac -encoding UTF-8 -cp \".;lib/*\" Main.java\nWindows：java -cp \".;lib/*\" Main\n請依各題指定的 MDB、資料表與欄位名稱修改；工具不需也不包含資料庫驅動。",
+    "tip": "課堂版本 UCanAccess 3.0.3.1。若在 driver 目錄放好五份 JAR，可在專案下用 javac -encoding UTF-8 Main.java，再用 Windows 指令 java -Djava.io.tmpdir=. -cp \".;driver\\*\" Main。更多檢查請開啟 Access / JDBC 連線助手。",
     "language": "Java"
   },
   {
@@ -278,5 +278,125 @@
     "code": "java -version\njavac -version\nwhere java\nwhere javac\ncd /d \"D:\\your\\project\"\ndir\njavac -encoding UTF-8 -cp \".;lib/*\" Main.java\njava -cp \".;lib/*\" Main",
     "tip": "PowerShell 可用 Set-Location、Get-Command java。Windows classpath 使用分號，路徑請依實際資料夾調整。",
     "language": "CMD"
+  },
+  {
+    "id": "j29",
+    "cat": "基本語法",
+    "title": "數字格式化與數學函式",
+    "tags": "Scanner DecimalFormat Math sqrt pow round",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "import java.util.Scanner;\nimport java.text.DecimalFormat;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        double n = in.nextDouble();\n        DecimalFormat fmt = new DecimalFormat(\"0.00\");\n        System.out.println(fmt.format(Math.sqrt(Math.abs(n))));\n        System.out.println(Math.round(Math.pow(n, 2)));\n    }\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j30",
+    "cat": "演算法",
+    "title": "連續字元計數與字串壓縮",
+    "tags": "RLE StringBuilder 迴圈 run length",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    public static void main(String[] args) throws Exception {\n        String input = \"aaabbc\";\n        StringBuilder out = new StringBuilder();\n        for (int i = 0; i < input.length();) {\n            int j = i + 1;\n            while (j < input.length() && input.charAt(i) == input.charAt(j)) j++;\n            out.append(input.charAt(i)).append(j - i);\n            i = j;\n        }\n        System.out.println(out);\n    }\n}",
+    "tip": "這裡按 char 計數，若含代理對字元請改用 codePoints。",
+    "language": "Java"
+  },
+  {
+    "id": "j31",
+    "cat": "演算法",
+    "title": "數論與進位轉換",
+    "tags": "最大公因數 gcd 二進位 十六進位 BigInteger",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    public static void main(String[] args) throws Exception {\n        int a = Integer.parseInt(\"1010\", 2);\n        int b = Integer.parseInt(\"0C\", 16);\n        System.out.println(Integer.toString(b, 2));\n        while (b != 0) {\n            int r = a % b;\n            a = b;\n            b = r;\n        }\n        System.out.println(Math.abs(a));\n    }\n}",
+    "tip": "此例針對小型正整數。超大整數可用 BigInteger.gcd。",
+    "language": "Java"
+  },
+  {
+    "id": "j32",
+    "cat": "演算法",
+    "title": "矩陣走訪與轉置",
+    "tags": "二維陣列 matrix 迴圈 Arrays",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    public static void main(String[] args) throws Exception {\n        int[][] a = {{1,2,3},{4,5,6}};\n        int[][] t = new int[a[0].length][a.length];\n        for (int i = 0; i < a.length; i++)\n            for (int j = 0; j < a[i].length; j++) t[j][i] = a[i][j];\n        System.out.println(java.util.Arrays.deepToString(t));\n    }\n}",
+    "tip": "假設輸入是非空的長方形矩陣。",
+    "language": "Java"
+  },
+  {
+    "id": "j33",
+    "cat": "演算法",
+    "title": "遞迴深度優先與回溯",
+    "tags": "DFS backtracking 組合",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    static void visit(String s, int i, StringBuilder path) {\n        if (i == s.length()) { System.out.println(path); return; }\n        visit(s, i+1, path);\n        path.append(s.charAt(i));\n        visit(s, i+1, path);\n        path.setLength(path.length()-1);\n    }\n    public static void main(String[] args) throws Exception {\n        visit(\"ab\", 0, new StringBuilder());\n    }\n}",
+    "tip": "遞迴返回時還原可變狀態。輸入長度增加時分支數會快速成長。",
+    "language": "Java"
+  },
+  {
+    "id": "j34",
+    "cat": "演算法",
+    "title": "動態規劃與組合計數",
+    "tags": "DP BigInteger 組合數 Pascal",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "import java.math.BigInteger;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int n = 12, k = 4;\n        BigInteger[] dp = new BigInteger[k+1];\n        java.util.Arrays.fill(dp, BigInteger.ZERO);\n        dp[0] = BigInteger.ONE;\n        for (int i = 1; i <= n; i++)\n            for (int j = Math.min(i,k); j >= 1; j--)\n                dp[j] = dp[j].add(dp[j-1]);\n        System.out.println(dp[k]);\n    }\n}",
+    "tip": "索引倒序更新才能讀到上一輪的值。",
+    "language": "Java"
+  },
+  {
+    "id": "j35",
+    "cat": "演算法",
+    "title": "依結束時間排序及貪婪選取",
+    "tags": "Greedy intervals sort comparator",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    public static void main(String[] args) throws Exception {\n        int[][] intervals = {{3,5},{0,2},{1,6}};\n        java.util.Arrays.sort(intervals, (a,b) -> Integer.compare(a[1], b[1]));\n        int end = Integer.MIN_VALUE;\n        for (int[] item : intervals) {\n            if (item[0] >= end) {\n                end = item[1];\n                System.out.println(java.util.Arrays.toString(item));\n            }\n        }\n    }\n}",
+    "tip": "僅適用於選取最多個不重疊的等權區間，端點可相接。",
+    "language": "Java"
+  },
+  {
+    "id": "j36",
+    "cat": "物件導向",
+    "title": "執行緒與同步存取",
+    "tags": "Thread synchronized join Runnable",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    static int count;\n    static synchronized void increment() { count++; }\n    public static void main(String[] args) throws Exception {\n        Runnable job = () -> { for (int i = 0; i < 20; i++) increment(); };\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(count);\n    }\n}",
+    "tip": "避免在 Swing 事件執行緒呼叫耗時的 join。",
+    "language": "Java"
+  },
+  {
+    "id": "j37",
+    "cat": "物件導向",
+    "title": "方法多載與覆寫",
+    "tags": "overload override extends polymorphism",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "public class Main {\n    static class Parent {\n        String show(int n) { return \"int \" + n; }\n        String show(String s) { return \"text \" + s; }\n    }\n    static class Child extends Parent {\n        @Override String show(int n) { return \"child \" + n; }\n    }\n    public static void main(String[] args) throws Exception {\n        Parent obj = new Child();\n        System.out.println(obj.show(3));\n        System.out.println(obj.show(\"X\"));\n    }\n}",
+    "tip": "多載依參數型別選擇，覆寫依物件的實際類別呼叫。",
+    "language": "Java"
+  },
+  {
+    "id": "j38",
+    "cat": "Swing GUI",
+    "title": "BoxLayout 與視窗事件",
+    "tags": "WindowAdapter BorderLayout FlowLayout Font 換行 預設按鈕",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "import javax.swing.*;\nimport java.awt.*;\nimport java.awt.event.*;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        SwingUtilities.invokeLater(() -> {\n            JFrame f = new JFrame(\"Layout\");\n            JPanel p = new JPanel();\n            p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));\n            JTextArea area = new JTextArea(4,18);\n            area.setLineWrap(true);\n            area.setFont(new Font(\"Dialog\", Font.BOLD, 14));\n            p.add(new JScrollPane(area));\n            JButton done = new JButton(\"結束\");\n            done.addActionListener(e -> f.dispose());\n            f.getRootPane().setDefaultButton(done);\n            p.add(done);\n            f.add(p, BorderLayout.CENTER);\n            f.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);\n            f.addWindowListener(new WindowAdapter() {\n                public void windowClosing(WindowEvent e) { /* TODO */ }\n            });\n            f.pack();\n            f.setVisible(true);\n        });\n    }\n}",
+    "tip": "",
+    "language": "Java"
+  },
+  {
+    "id": "j39",
+    "cat": "Swing GUI",
+    "title": "輸入、選取與重設事件",
+    "tags": "KeyAdapter keyReleased keyTyped KeyEvent ActionListener DocumentListener ItemListener Enter 置中 預設 空值 顏色",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "import javax.swing.*;\nimport javax.swing.event.*;\nimport java.awt.event.*;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        SwingUtilities.invokeLater(() -> {\n            JTextField field = new JTextField(12);\n            field.setHorizontalAlignment(JTextField.CENTER);\n            JCheckBox enabled = new JCheckBox(\"啟用\", true);\n            enabled.addItemListener(e -> field.setEnabled(enabled.isSelected()));\n            field.addActionListener(e -> {\n                String text = field.getText().trim();\n                System.out.println(text.isEmpty() ? \"(empty)\" : text);\n            });\n            field.addKeyListener(new KeyAdapter() {\n                public void keyTyped(KeyEvent e) { /* TODO */ }\n                public void keyReleased(KeyEvent e) { /* TODO */ }\n            });\n            field.getDocument().addDocumentListener(new DocumentListener() {\n                public void insertUpdate(DocumentEvent e) { changed(); }\n                public void removeUpdate(DocumentEvent e) { changed(); }\n                public void changedUpdate(DocumentEvent e) { changed(); }\n                void changed() { field.setForeground(java.awt.Color.BLUE); }\n            });\n            JButton reset = new JButton(\"重設\");\n            reset.addActionListener(e -> { field.setText(\"\"); enabled.setSelected(true); });\n            JPanel p = new JPanel();\n            p.add(field); p.add(enabled); p.add(reset);\n            JOptionPane.showMessageDialog(null, p);\n        });\n    }\n}",
+    "tip": "DocumentListener 也能收到貼上和刪除事件。",
+    "language": "Java"
+  },
+  {
+    "id": "j40",
+    "cat": "資料庫 JDBC",
+    "title": "參數化 LIKE 查詢與動態表頭",
+    "tags": "Access UCanAccess PreparedStatement ResultSetMetaData DefaultTableModel JTable JScrollPane WHERE",
+    "desc": "完整 Java 8 範例，請另存為 Main.java。",
+    "code": "import java.sql.*;\nimport javax.swing.*;\nimport javax.swing.table.DefaultTableModel;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        if (args.length != 2) { System.out.println(\"請提供本機資料庫路徑和關鍵字\"); return; }\n        Class.forName(\"net.ucanaccess.jdbc.UcanaccessDriver\");\n        DefaultTableModel model = new DefaultTableModel();\n        String sql = \"SELECT * FROM [Example] WHERE [Label] LIKE ?\";\n        try (Connection c = DriverManager.getConnection(\"jdbc:ucanaccess://\" + args[0]);\n             PreparedStatement ps = c.prepareStatement(sql)) {\n            ps.setString(1, \"%\" + args[1] + \"%\");\n            try (ResultSet rs = ps.executeQuery()) {\n                ResultSetMetaData md = rs.getMetaData();\n                for (int i=1; i<=md.getColumnCount(); i++) model.addColumn(md.getColumnLabel(i));\n                while (rs.next()) {\n                    Object[] row = new Object[md.getColumnCount()];\n                    for (int i=0; i<row.length; i++) row[i] = rs.getObject(i+1);\n                    model.addRow(row);\n                }\n            }\n        }\n        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,\n                new JScrollPane(new JTable(model))));\n    }\n}",
+    "tip": "範例使用假設的 Example 表及 Label 欄。執行需要另備驅動與相符資料庫。",
+    "language": "Java"
   }
 ]

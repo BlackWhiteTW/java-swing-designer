@@ -1,45 +1,85 @@
-# Swing Designer 離線介面設計器
+# Swing Designer 1.2.0
 
-使用桌面版 VS Code 1.85 以上，在本機設計 Java Swing 視窗。套件不需要 Java 擴充功能、Node 安裝、登入或連網。編譯與執行 Java 需事先備妥 JDK 8 以上。
+繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
-## 第一次使用
+在桌面版 VS Code 設計 Swing 視窗、查閱本機文件，以及建立 Access 連線範例。執行時無網路服務、遙測、生成式 AI 或自動解題。
 
-1. 先把 VSIX 存到本機。按 Ctrl+Shift+X，從「…」選 Install from VSIX…，選取該檔案。依提示重新載入。
-2. 按 Ctrl+Shift+P，搜尋 Swing Designer，選 New，指定新的 MainForm.swing.json。也能用 Open 或直接點選既有的 .swing.json。
-3. 在右側設定類別名稱、標題及內容區尺寸。點選畫布空白處或元件樹的 JFrame 可回到這些設定。
-4. 點左側元件或拖入畫布。拖動元件可移動，拉右下角可調尺寸。選取後按 Delete 刪除。右側屬性改完按 Tab 或點別處套用。可開關 10 px 吸附。
-5. 按「儲存」，再按「匯出 Java」。同目錄產生 MainForm.java。請先完成版面再手寫事件，重新匯出時換類別名並自行合併差異。任何已存在的 Java 檔都不會被取代。
-6. 在該資料夾開終端機執行
+## 先選一個版本
+
+| 版本 | 安裝檔 | 使用方式 |
+|---|---|---|
+| 普通版 Standard | `java-swing-designer-standard-1.2.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.2.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+
+兩版使用同一識別碼 `local-swing.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
+
+強化版預設仍用關鍵字。在「本機文件檢索」按「啟用本機 AI 語意搜尋」後，確認並選擇事先備妥的 fastText 文字向量 `.vec` 或 `.vec.gz`。詳見[模型格式與限制](editions/usage.md)。
+
+## 快速開始
+
+1. 使用桌面版 VS Code 1.85 以上。按 Ctrl+Shift+X →「…」→ Install from VSIX…，選取安裝檔。依提示重載。
+2. 按 Ctrl+Shift+P 搜尋 Swing Designer。使用設計器和查閱工具不需安裝 Node 或 Java 擴充套件。編譯生成的程式須另備 JDK 8 以上。
+3. 本機文件檢索及 Access 助手請使用本機視窗。不要選擇網路磁碟、同步中的私人資料或不可信任的檔案。
+
+## 一、Swing 視覺設計器
+
+- 選 New 建立 `MainForm.swing.json`，或用 Open 開啟既有 v1 設計檔。若首次看到 JSON，按「在設計器開啟」。手動修正可選 Reopen Editor With… → Text Editor。
+- 左側元件庫可點選或拖入中央畫布。點視窗標題或右側元件樹的 JFrame 調整類別、標題、內容寬高與關閉事件。根層採絕對定位。拖動元件可移動，右下角調大小，可切換 10 px 吸附。
+- 右側設定名稱、尺寸、位置、文字、初始值、啟用狀態及適用的可編輯選項。按 Tab 或點別處套用。字型可從 Java 邏輯字型選擇或輸入本機字型，字級 6–96、粗體、斜體。文字色與背景色可選色或輸入 `#RRGGBB`。JPanel 只設背景。實際字型與色彩依本機字型和 Swing 外觀而異。
+- Ctrl+D 複製元件（面板只複製空容器），方向鍵微調 1 px，Shift 加方向鍵移動 10 px。Delete 刪除，Ctrl+Z / Ctrl+Y 復原及重做。刪除面板也會移除子元件。
+- 支援 JLabel、JTextField、JPasswordField、JTextArea、JButton、JCheckBox、JRadioButton、JComboBox、JList、JTable、JPanel。單選按鈕用相同群組名稱互斥。選項及表頭每行一項。密碼欄不保存預設密碼。JTable 起始為空表，與文字區和清單自帶 JScrollPane。
+- 在元件屬性指定容器即可加入一層 JPanel，按新增順序使用 GridLayout 或靠左 FlowLayout。GridLayout 等分，FlowLayout 依指定寬高換行。容器內由版面管理器定位。BorderLayout、BoxLayout 可查範例，沒有視覺化編排。未提供多選對齊、分布、JTabbedPane 或 Java 反向解析。
+- 依元件可選 ActionListener（含文字欄 Enter）、ItemListener、KeyAdapter 的 keyReleased / keyTyped、DocumentListener 和視窗 WindowAdapter。實際鍵盤事件需元件取得焦點。另可設定預設按鈕、對齊和文字區換行。事件只產生 TODO。
+- 按儲存、匯出 Java。程式在設計檔旁，名稱依類別決定。已存在的 Java 不會被覆寫。請在手寫事件前完成版面，重新匯出時改類別名稱並自行合併。使用終端機在檔案目錄執行
 
 ```sh
 javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
 
-如果第一次直接開檔顯示 JSON，請按文字編輯器右上角的「在設計器開啟」，或用命令選擇區執行 Swing Designer 的同名命令。若要手改 JSON，請選 Reopen Editor With… → Text Editor。修正無效 JSON 前，畫布會停用儲存及匯出。
+## 二、離線知識庫
 
-## Java 離線速查（1.1.0）
+**Java 離線速查** 內建 40 則教學範例，含 38 則 Java、1 則 SQL、1 則 CMD。可依分類、名稱或多個關鍵字搜尋。按「複製程式碼」或在旁邊可見的 .java 檔或未命名 Java 分頁放置單一游標後插入。沒有反白文字時才允許插入，SQL / CMD 限複製。完整程式放在空白 Main.java，片段須依說明補齊變數和 import。寫檔及資料庫修改範例請先在副本測試。
 
-1. 開啟要編輯的本機 .java 檔，將游標放在插入位置。按 Ctrl+Shift+P 搜尋「Java 離線速查」。面板會在旁邊開啟，也能單獨使用搜尋與複製。
-2. 內建 28 則範例，涵蓋基本語法、檔案處理、物件導向、Swing GUI、資料庫 JDBC / Access、演算法與除錯。可選分類或輸入多個關鍵字，例如「PreparedStatement SELECT」、「讀檔」與「JTable」。搜尋不分英文字母大小寫，空格代表同時符合。
-3. 按「複製程式碼」取得整段文字。要直接插入，請確認面板顯示的檔名，再按「插入 Java」。只接受目前可見的本機 .java 檔或設為 Java 的未命名分頁，且需單一游標、沒有反白文字。可用 Ctrl+Z 復原。擴充套件不會主動儲存或執行插入的程式。
-4. 完整程式請放在空白檔，注意 public class 名稱和檔名一致。片段請依說明補上 import、方法、元件及連線變數。SQL 和 Windows CMD 指令限複製。執行 Access 範例需自備 UCanAccess 和相依 JAR。涉及檔案寫入和資料庫更新的範例，請先使用資料副本測試。
+**本機文件檢索** 只檢索手動選擇的資料夾及其子目錄，或一次選擇的多個檔案。限已存檔的 UTF-8 .java、.md、.txt。新選取會取代之前的索引。輸入「如何讀取文字檔」或 BufferedReader 等問題與關鍵字，按搜尋。支援中文雙字比對、常見 Java 關鍵字對應與英數拼字容錯。最多顯示 20 筆，點檔名與行號開啟原文。修改後按更新索引。
 
-本版收錄固定範例及搜尋功能。原獨立 HTML 的個人筆記與匯入功能仍保留在原工具中，不會讀取或上傳任何筆記。設計器與速查皆可完全離線使用，無遙測或網路服務。
+索引僅保留在記憶體，全部清除或關閉面板即可釋放。略過符號連結、隱藏檔與常見建置子目錄。單檔上限 256 KiB，總計 300 檔、3 MiB、3,000 個片段，最多巡覽 6,000 個項目及 12 層。搜尋結果是原始片段，請回到原文判讀。
 
-## 練習方式
+## 三、Access / JDBC 連線助手
 
-- 在文字欄、按鈕、核取、單選或下拉元件勾選 ActionListener，匯出後搜尋 TODO。元件是欄位，可在方法中使用 nameField.getText() 等。檔案讀寫、JDBC、Access 及事件內容需自行撰寫。
-- 新增 JPanel，調整欄數，選取其他元件並把「容器」改為該面板。面板內依新增順序自動分格。要自由移動請先把容器改回 JFrame。刪除面板也會移除內含元件。
-- 同組 JRadioButton 使用相同群組名稱。JComboBox 選項、JTable 欄名每行一個。JTable 初始為空表，與 JTextArea 均自動放入 JScrollPane。
-- 原始碼包的 examples 有三份練習檔，可複製後直接用 Open 開啟。這些是課堂練習情境，正式考試範圍與攜帶規定請以授課教師公告為準。
+1. 從命令選擇區開啟「Access / JDBC 連線助手」。選取專案 `driver` 目錄，請只放下列五個可信任的檔案。助手核對檔名與 ZIP 開頭，無法驗證內部版本或真偽。
 
-## 限制
+   - `ucanaccess-3.0.3.1.jar`
+   - `jackcess-2.1.3.jar`
+   - `hsqldb.jar`
+   - `commons-lang-2.6.jar`
+   - `commons-logging-1.1.1.jar`
 
-畫布是模擬預覽，原生 Swing 的字型、邊框和間距會有差異，請執行 Java 檢查。根層絕對定位，請避免重疊。只支援一層 GridLayout 面板。沒有 Java 反向解析、JavaFX、資料庫驅動、AI 或自動解題。僅編輯本機 v1 設計檔，若 JSON 損壞可用 Reopen Editor With… → Text Editor 修正。
+2. 選自己的本機 .mdb 或 .accdb，檢視樣板後在專案建立 `AccessInfo.java`。不覆寫舊檔。支援中文和空格，避免分號與連結表。安裝檔不含 JAR 或資料庫。
+3. 複製顯示的相對或絕對路徑指令，確認內容後在 PowerShell 或本機終端機逐行執行。範例如下。
 
-## 本機開發
+```powershell
+javac -encoding UTF-8 -cp ".;driver\*" AccessInfo.java
+java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
+```
 
-- 使用 Node.js 18 以上與 JDK 17 以上。執行 `npm test` 測試模型、匯出與 Java 8 編譯，不需要安裝 npm 相依套件。有桌面環境時設定環境變數 `SWING_SMOKE=1` 再執行，另驗證 Swing 元件。
-- Webview 整合測試需在開發時先執行 `npm ci --ignore-scripts`，再用 `npm run test:webview`。這些開發工具不隨 VSIX 發布。
-- 已備妥 vsce 時執行 `vsce package --no-dependencies --skip-license`。若要測試安裝後的程式，可執行 `node scripts/webview.cjs <已安裝的擴充套件資料夾>`。
+樣板使用 Jackcess 唯讀開啟與 JDBC DatabaseMetaData，只列出表名、欄名及型別。驅動可能在本機建立記憶體鏡像。請先備份並只使用可信任、未加密且獨立的資料庫。擴充套件不自動執行 JAR 或 SQL。找不到類別時檢查 classpath，遇到 SQLException 時檢查格式、權限和驅動相容性。
+
+## 已知練習主題對照
+
+| 練習 | 支援內容 |
+|---|---|
+| 1–3 | Scanner、DecimalFormat、Math、字串、迴圈、陣列排序、進位轉換、最大公因數、RLE、矩陣 |
+| 4 | 遞迴、DFS、回溯、動態規劃、貪婪選取、BigInteger 組合計數 |
+| 5–6 | 建構子、多載、覆寫、抽象類別、介面、繼承與多型 |
+| 7 | Files / Paths、BufferedReader / Writer、例外、Thread、synchronized |
+| 8–9 | 版面與事件、JOptionPane、表單讀值、空值預設、重設、結束、顏色、換行 |
+| 10 | JDBC、LIKE、PreparedStatement、ResultSetMetaData、DefaultTableModel、JTable、選項與鍵盤事件 |
+
+這份對照列出設計工具與通用教學範例，實際考題、允許的工具及評分方式以教師公告為準。
+
+## 開發與驗證
+
+使用 Node.js 18+、JDK 17+。執行 `npm test`，再以 `npm ci --ignore-scripts` 安裝開發用 jsdom 並執行 `npm run test:webview`。建置時用 `npm run build:editions`，分別在 dist/standard 和 dist/enhanced 執行 `vsce package --no-dependencies --skip-license` 並指定不同的 `--out` 路徑。
+
+測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。這是 jsdom 與模擬 VS Code API，不能取代原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。

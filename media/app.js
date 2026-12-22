@@ -86,14 +86,31 @@ function add(type,x,y) {
     if (type === 'JButton') c.action = true;
     if (type === 'JRadioButton') c.group = 'group1';
     if (type === 'JPanel') c.columns = 2;
-    if (type === 'JComboBox') c.items = ['選項 1','選項 2'];
+    if (type === 'JComboBox' || type==='JList') c.items = ['選項 1','選項 2'];
     if (type === 'JTable') c.items = ['欄位 A','欄位 B','欄位 C'];
     design.components.push(c);
     selected = c.name;
   });
   canvas.focus({preventScroll:true});
 }
-const icons = ['Aa','▭','▣','☰','▾','☐','◉','▦','⊞'];
+function duplicate() {
+  const original=current();
+  if (!original) return;
+  change(()=>{
+    const copy=clone(original);
+    const stem=copy.name.replace(/\d+$/,'').slice(0,59);
+    let n=1;
+    while (design.components.some(item=>item.name===stem+n) || design.className===stem+n) n++;
+    copy.name=stem+n;
+    delete copy.defaultButton;
+    if (copy.type==='JRadioButton') copy.selected=false;
+    if (!copy.parent) {copy.x+=20;copy.y+=20;fit(copy);}
+    design.components.push(copy);
+    selected=copy.name;
+  });
+  canvas.focus({preventScroll:true});
+}
+const icons = ['Aa','▭','▣','☰','▾','☐','◉','▦','⊞','••','☷'];
 Object.keys(types).forEach((type,i) => {
   const btn = node('button',$('palette'));
   node('b',btn,icons[i]);
@@ -119,17 +136,41 @@ function widget(c,parent) {
   el.title = c.type + ' · ' + c.name;
   el.className = 'widget ' + c.type + (c.name === selected ? ' selected' : '');
   if (!c.parent) rect(el,c);
+  else if (parent.classList.contains('flow')) {
+    el.style.width=c.w+'px'; el.style.height=c.h+'px';
+  }
+  if (c.defaultButton) el.style.boxShadow='inset 0 0 0 2px #1477df';
+  if (c.wrap) {el.style.whiteSpace='pre-wrap';el.style.overflowWrap='anywhere';}
+  if (c.align) el.style.justifyContent={LEFT:'start',CENTER:'center',RIGHT:'end'}[c.align];
+  if (c.enabled===false) el.classList.add('disabled');
+  if (c.foreground) el.style.color=c.foreground;
+  if (c.background) el.style.background=c.background;
+  if (c.fontFamily || c.fontSize || c.bold!==undefined || c.italic!==undefined) {
+    const fonts={Dialog:'sans-serif',DialogInput:'monospace',Monospaced:'monospace',
+      Serif:'serif',SansSerif:'sans-serif'};
+    const name=c.fontFamily||'Dialog';
+    el.style.fontFamily=Object.hasOwn(fonts,name)?fonts[name]:'"'+name+'", sans-serif';
+    el.style.fontSize=(c.fontSize||14)+'px';
+    el.style.fontWeight=c.bold?'bold':'normal';
+    el.style.fontStyle=c.italic?'italic':'normal';
+  }
   if (c.type === 'JPanel') {
     const children = design.components.filter(child => child.parent === c.name);
+    if (c.layout==='FlowLayout') el.classList.add('flow');
     el.style.gridTemplateColumns = 'repeat(' + c.columns + ',minmax(0,1fr))';
     el.style.gridAutoRows = 'minmax(0,1fr)';
     if (!children.length) el.textContent = c.name;
     children.forEach(child => widget(child,el));
   } else if (c.type === 'JTable') {
-    c.items.forEach(value => node('span',el,value));
+    c.items.forEach(value => {
+      const header=node('span',el,value);
+      if (c.background) header.style.background=c.background;
+    });
+  } else if (c.type==='JList') {
+    c.items.forEach((value,i)=>node('span',el,value).classList.toggle('chosen',i===c.selectedIndex));
   } else {
-    const prefix = c.type === 'JCheckBox' ? '☐  ' : c.type === 'JRadioButton' ? '○  ' : '';
-    el.textContent = prefix + (c.items?.[0] ?? c.text ?? '');
+    const prefix = c.type === 'JCheckBox' ? (c.selected?'☑  ':'☐  ') : c.type === 'JRadioButton' ? (c.selected?'●  ':'○  ') : '';
+    el.textContent = prefix + (c.items?.[c.selectedIndex??0] ?? c.text ?? '');
   }
   if (selected === c.name && !c.parent) node('i',el).className = 'handle';
   el.onpointerdown = e => {
@@ -188,13 +229,20 @@ function properties(c) {
     if (input.tagName === 'INPUT') input.type = kind;
     input.id = 'prop-' + key;
     for (const [value,name] of choices) node('option',input,name).value = value;
-    if (kind === 'checkbox') input.checked = Boolean(target[key]);
+    if (kind === 'checkbox') input.checked = target[key] ?? (key==='enabled' || (key==='editable' && c.type!=='JComboBox'));
     else input.value = key === 'items' ? target.items.join('\n') : target[key] ?? '';
     input.onchange = () => change(() => {
       let v = input.value;
       if (kind === 'number') v = input.valueAsNumber;
       if (kind === 'checkbox') v = input.checked;
       if (key === 'items') v = v.split('\n');
+      if (key==='items' && c.selectedIndex>=v.length) delete c.selectedIndex;
+      if (key==='defaultButton' && v) for(const other of design.components) delete other.defaultButton;
+      if (key==='selected' && v && c.type==='JRadioButton') {
+        for (const other of design.components)
+          if (other.type==='JRadioButton' && other.group===c.group && other!==c) other.selected=false;
+      }
+      if (key==='name' && c.type==='JPanel' && !v) throw Error('面板需有名稱');
       if (key === 'name') {
         for (const child of design.components) if (child.parent === c.name) child.parent = v;
         selected = v;
@@ -203,14 +251,16 @@ function properties(c) {
         delete c.parent;
         fit(c);
       } else target[key] = v;
-    }, key === 'parent');
+    }, ['parent','items','layout'].includes(key));
     input.onkeydown = e => { if (e.key === 'Enter' && kind !== 'textarea') input.blur(); };
+    return input;
   }
   if (!c) {
     field('Java 類別','className');
     field('視窗標題','title');
     field('寬','width','number');
     field('高','height','number');
+    field('WindowAdapter · 關閉 ','windowEvent','checkbox');
     return;
   }
   node('strong',box,c.type);
@@ -219,12 +269,78 @@ function properties(c) {
     .filter(item => item.type === 'JPanel').map(p => [p.name,p.name])]);
   if (!c.parent) {
     for (const [key,title] of Object.entries({x:'X',y:'Y',w:'寬',h:'高'})) field(title,key,'number');
+  } else if (design.components.find(item=>item.name===c.parent).layout==='FlowLayout') {
+    field('寬','w','number'); field('高','h','number');
   } else node('small',box,'GridLayout 自動排列');
   if (types[c.type].length > 2) field('文字','text',c.type === 'JTextArea' ? 'textarea':'text');
   if (c.items) field(c.type === 'JTable' ? '欄名（每行一個）':'選項（每行一個）','items','textarea');
-  if (c.type === 'JPanel') field('格線欄數','columns','number');
+  if (c.type === 'JPanel') {
+    field('配置','layout','select',[['GridLayout','GridLayout'],['FlowLayout','FlowLayout']]).value=c.layout||'GridLayout';
+    if (c.layout!=='FlowLayout') field('格線欄數','columns','number');
+  }
   if (c.type === 'JRadioButton') field('互斥群組','group');
+  if (['JRadioButton','JCheckBox'].includes(c.type)) field('初始勾選 ','selected','checkbox');
+  if (['JComboBox','JList'].includes(c.type)) {
+    const input=field('初始選項','selectedIndex','select',[[-1,'未選取'],...c.items.map((value,i)=>[i,value])]);
+    input.value=c.selectedIndex??(c.type==='JComboBox'?0:-1);
+    input.onchange=()=>change(()=>{c.selectedIndex=Number(input.value);},false);
+  }
+  field('啟用 ','enabled','checkbox');
+  if (c.type==='JButton') field('預設按鈕 ','defaultButton','checkbox');
+  if (c.type==='JTextArea') field('自動換行 ','wrap','checkbox');
+  if (['JTextField','JPasswordField','JLabel','JButton'].includes(c.type))
+    field('水平對齊','align','select',[['LEFT','靠左'],['CENTER','置中'],['RIGHT','靠右']]).value=c.align||(c.type==='JButton'?'CENTER':'LEFT');
+  if (['JTextField','JPasswordField','JTextArea','JComboBox','JTable'].includes(c.type))
+    field('可編輯 ','editable','checkbox');
+  const section=title=>node('h3',box,title);
+  section('外觀');
+  if (c.type!=='JPanel') {
+    const family=field('字型（可自訂）','fontFamily');
+    family.placeholder='預設字型';
+    const list=node('datalist',box);
+    list.id='fonts';
+    for(const name of ['Dialog','DialogInput','SansSerif','Serif','Monospaced','Microsoft JhengHei','Consolas'])
+      node('option',list).value=name;
+    family.setAttribute('list',list.id);
+    const size=field('字級','fontSize','number');
+    size.min=6;size.max=96;size.placeholder='6–96';
+    for (const input of [family,size]) {
+      const apply=input.onchange;
+      input.onchange=()=>input.value===''?change(()=>{delete c[input===family?'fontFamily':'fontSize'];},false):apply();
+    }
+    for (const [title,key] of [['粗體 ','bold'],['斜體 ','italic']])
+      field(title,key,'checkbox').parentElement.className='half';
+  }
+  function color(title,key,initial) {
+    const label=node('label',box,title);
+    const row=node('span',label);
+    row.className='colors';
+    const picker=node('input',row);
+    picker.type='color'; picker.id='pick-'+key; picker.value=c[key]||initial;
+    picker.setAttribute('aria-label',title+'選色器');
+    const hex=node('input',row);
+    hex.type='text'; hex.id='prop-'+key; hex.placeholder='#RRGGBB'; hex.value=c[key]||'';
+    hex.setAttribute('aria-label',title+'色碼');
+    picker.onchange=()=>{hex.value=picker.value;hex.onchange();};
+    hex.onchange=()=>change(()=>{
+      const value=hex.value.trim();
+      if (value) {c[key]=value;picker.value=value;} else {delete c[key];picker.value=initial;}
+    },false);
+    hex.onkeydown=e=>{if (e.key==='Enter') hex.blur();};
+  }
+  if (c.type!=='JPanel') color('文字色','foreground','#172436');
+  color('背景色','background','#ffffff');
+  node('button',box,'還原預設外觀').onclick=()=>change(()=>{
+    for (const key of ['foreground','background','fontFamily','fontSize','bold','italic']) delete c[key];
+  });
+  section('事件');
   if (actions.includes(c.type)) field('ActionListener ','action','checkbox');
+  if (['JComboBox','JCheckBox','JRadioButton'].includes(c.type)) field('ItemListener ','itemEvent','checkbox');
+  field('KeyAdapter · 放開按鍵 ','keyEvent','checkbox');
+  field('KeyAdapter · 輸入字元 ','keyTyped','checkbox');
+  if (['JTextField','JPasswordField','JTextArea'].includes(c.type))
+    field('DocumentListener ','documentEvent','checkbox');
+  node('button',box,c.type==='JPanel'?'複製空面板 · Ctrl+D':'複製元件 · Ctrl+D').onclick=duplicate;
   node('button',box,c.type === 'JPanel' ? '刪除面板及子元件':'刪除元件').onclick = remove;
 }
 function render(rebuild = true) {
@@ -277,6 +393,16 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches('input,textarea,select')) return;
+  if (mod && key==='d' && current()) {
+    e.preventDefault();e.stopPropagation();duplicate();return;
+  }
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if (!mod && Array.isArray(delta) && current() && !current().parent) {
+    e.preventDefault();
+    const step=e.shiftKey?10:1;
+    change(()=>{const item=current(); item.x+=delta[0]*step;item.y+=delta[1]*step;fit(item);});
+    return;
+  }
   if (mod && (key === 'z' || key === 'y')) {
     e.preventDefault();
     e.stopPropagation();

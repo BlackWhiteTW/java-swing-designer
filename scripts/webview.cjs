@@ -18,7 +18,7 @@ const group = {tabs:[]};
 let provider, listener, document, panel, win, receive, clipboard;
 const $ = selector => win.document.querySelector(selector);
 const wait = async predicate => {
-  for (let i=0;i<300;i++) {
+  for (let i=0;i<1500;i++) {
     if (predicate()) return;
     await new Promise(resolve=>setTimeout(resolve,10));
   }
@@ -93,10 +93,15 @@ const api = {
 };
 const original = Module._load;
 Module._load = function(id,...args){return id==='vscode'?api:original.call(this,id,...args);};
-const extension = require(path.join(root,'src/extension.js'));
+const extension = require(path.join(root,require(path.join(root,'package.json')).main));
 const activate = () => extension.activate({extensionUri:uri(root), subscriptions:[],
   globalState:{get:()=>false,update:async()=>{}}});
-const command = name=>commands.get('swingDesigner.'+name)();
+const command = name=>{
+  const id='swingDesigner.'+name;
+  const manifest=require(path.join(root,'package.json'));
+  assert(manifest.contributes.commands.some(item=>item.command===id && item.title),'missing palette entry '+id);
+  return commands.get(id)();
+};
 function fill(selector,value,event='change') {
   const input=$(selector);
   input.value=value;
@@ -224,10 +229,10 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   await command('reference');
   await wait(()=>$('#insert') && !$('#insert').disabled);
   const count=()=>$('#results').children.length;
-  assert.equal(count(),28);
+  assert.equal(count(),40);
   assert.equal($('#category').options.length,8);
   fill('#category','Swing GUI');
-  assert.equal(count(),6);
+  assert.equal(count(),8);
   fill('#search','JTable','input');
   assert.match($('#title').textContent,/JTable/);
   const code=$('#code').textContent;
@@ -264,4 +269,133 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   assert.deepEqual(errors,[]);
   panel.dispose();
   assert(!active && !visibility);
+});
+
+test('visual styles, state, keyboard duplicate, preview, Java export and compilation',async()=>{
+  const {execFileSync}=require('node:child_process');
+  api.window.showSaveDialog=async()=>uri(path.join(dir,'Styled.swing.json'));
+  await command('new');
+  await wait(()=>$('#prop-className'));
+  fill('#prop-className','Styled');
+  fill('#prop-width',720);
+  fill('#prop-height',480);
+  $('#prop-windowEvent').click();
+  $('#palette button[title="JButton"]').click();
+  fill('#prop-fontFamily','Microsoft JhengHei');
+  fill('#prop-fontSize',19);
+  $('#prop-bold').click();$('#prop-italic').click();
+  fill('#prop-foreground','#123456');fill('#pick-background','#abcdef');
+  $('#prop-keyEvent').click();$('#prop-defaultButton').click();
+  assert.equal($('.JButton').style.fontSize,'19px');
+  assert.equal($('.JButton').style.color,'rgb(18, 52, 86)');
+  assert.equal($('.JButton').style.background,'rgb(171, 205, 239)');
+  $('#canvas').dispatchEvent(new win.KeyboardEvent('keydown',{key:'d',ctrlKey:true,bubbles:true}));
+  $('#canvas').dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowRight',shiftKey:true,bubbles:true}));
+  assert.equal($('.JButton.selected').style.left,'50px');
+  for (const type of ['JList','JPasswordField','JTable','JTextField','JComboBox','JTextArea','JPanel']) {
+    $('#palette button[title="'+type+'"]').click();
+    if (type==='JPanel') fill('#prop-layout','FlowLayout');
+    if ($('#prop-documentEvent')) $('#prop-documentEvent').click();
+    if ($('#prop-itemEvent')) $('#prop-itemEvent').click();
+    if ($('#prop-selectedIndex')) fill('#prop-selectedIndex',1);
+    if (type==='JTable') {fill('#prop-background','#123456');$('#prop-editable').click();}
+  }
+  $('#export').click();
+  await wait(()=>$('#status').textContent.includes('已匯出'));
+  const java=path.join(dir,'Styled.java');
+  const code=fs.readFileSync(java,'utf8');
+  for(const text of ['Microsoft JhengHei','java.awt.Font.BOLD | java.awt.Font.ITALIC',
+      '0xabcdef','new Dimension(720, 480)','FlowLayout','getViewport','addDocumentListener',
+      'addItemListener','setDefaultButton','setSelectedIndex(1)','windowClosing'])
+    assert(code.includes(text),text);
+  execFileSync('javac',['--release','8','-encoding','UTF-8',java]);
+  assert.deepEqual(errors,[]);
+  panel.dispose();
+});
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('local search panel → select folder → question → open exact lines → refresh → clear',async()=>{
+  const notes=path.join(dir,'筆記');
+  fs.mkdirSync(notes);
+  const file=path.join(notes,'sample.txt');
+  fs.writeFileSync(file,'<b>example</b>\n\nBufferedReader br;\nbr.readLine();\n\n醫院\n\n汽車');
+  api.window.showOpenDialog=async()=>[uri(notes)];
+  let shown;
+  api.workspace.openTextDocument=async resource=>({uri:resource,lineAt:n=>({text:fs.readFileSync(resource.fsPath,'utf8').split('\n')[n]})});
+  api.Range=class {constructor(...args){this.args=args;}};
+  api.window.showTextDocument=async (doc,opts)=>{shown=[doc.uri.fsPath,...opts.selection.args];};
+  await command('library');
+  await tick();
+  const enhanced=require(path.join(root,'package.json')).main.includes('enhanced');
+  assert.equal(Boolean($('#configure')),enhanced);
+  assert.match($('#mode').textContent,/關鍵字/);
+  $('#folder').click();
+  await wait(()=>$('#stats').textContent.includes('1 個檔案'));
+  await tick();
+  fill('#query','如何讀取文字檔案？');$('#search').click();
+  await wait(()=>$('#results button'));
+  assert.match($('#results button').textContent,/第 3–4 行/);
+  await tick();
+  $('#results button').click();
+  await wait(()=>shown);
+  assert.deepEqual(shown,[file,2,0,3,14]);
+  await tick();
+  fs.appendFileSync(file,'\n\n更新用字');
+  $('#results button').click();
+  await wait(()=>$('#status').textContent.includes('原檔已變更'));
+  await tick();
+  $('#refresh').click();
+  await wait(()=>$('#stats').textContent.includes('5 個片段'));
+  await tick();
+  if (enhanced) {
+    const fixture=path.join(dir,'test.vec');
+    fs.writeFileSync(fixture,'3 2\n醫生 1 0\n醫院 1 0.01\n汽車 0 1');
+    api.window.showOpenDialog=async()=>[uri(process.env.TEST_VEC||fixture)];
+    api.window.showInformationMessage=async (m,o,ok)=>ok;
+    $('#configure').click();
+    await wait(()=>$('#mode').textContent.includes('維'));
+    console.log('model:', $('#mode').textContent);
+    await tick();
+    fill('#query','醫生');$('#search').click();
+    await wait(()=>$('#results pre'));
+    assert.equal($('#results pre').textContent,'醫院');
+    assert.match($('#mode').textContent,/詞向量/);
+    await tick();
+    fill('#query','zzzzzzunknown');$('#search').click();
+    await wait(()=>$('#mode').textContent.includes('查詢詞不在'));
+  }
+  await tick();
+  $('#clear').click();
+  await wait(()=>$('#status').textContent.includes('已清除'));
+  assert.equal($('#results').childElementCount,0);
+  assert.equal($('#mode').textContent,'關鍵字／模糊搜尋');
+  panel.dispose();
+});
+test('Access assistant → driver / database → exclusive save and classpath',async()=>{
+  const driver=process.env.TEST_DRIVER||path.join(dir,'driver');
+  if (!process.env.TEST_DRIVER) {
+    fs.mkdirSync(driver);
+    for(const name of require(path.join(root,'src/access.js')).required)
+      fs.writeFileSync(path.join(driver,name),'PK\x03\x04');
+  }
+  const db=path.join(dir,'本機 測試.accdb');
+  fs.writeFileSync(db,'');
+  const sample=path.join(dir,'AccessInfo.java');
+  api.window.showOpenDialog=async opts=>[uri(opts.canSelectFolders?driver:db)];
+  api.window.showSaveDialog=async()=>uri(sample);
+  await command('access');await tick();
+  $('#driver').click();
+  await wait(()=>$('#checks').textContent.includes('已找到'));
+  assert.equal($('#checks').textContent.match(/已找到/g).length,5);
+  $('#database').click();
+  await wait(()=>$('#db').textContent.includes('accdb'));
+  $('#save').click();
+  await wait(()=>!$('#copy').disabled);
+  $('#copy').click();
+  await wait(()=>clipboard.includes('AccessInfo.java'));
+  assert(clipboard.includes('本機 測試.accdb'));
+  assert.equal(fs.readFileSync(sample,'utf8'),$('#template').textContent);
+  $('#save').click();
+  await wait(()=>errors.length);
+  assert.match(errors.shift(),/未覆寫/);
+  panel.dispose();
 });

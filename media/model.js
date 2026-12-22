@@ -5,9 +5,10 @@
     JLabel: [110, 30, '標籤'], JTextField: [160, 30, ''],
     JButton: [110, 36, '按鈕'], JTextArea: [240, 120, ''],
     JComboBox: [150, 32], JCheckBox: [130, 30, '核取'],
-    JRadioButton: [130, 30, '選項'], JTable: [360, 160], JPanel: [300, 130]
+    JRadioButton: [130, 30, '選項'], JTable: [360, 160], JPanel: [300, 130],
+    JPasswordField: [160,30], JList: [160,100]
   };
-  const actions = ['JButton','JTextField','JComboBox','JRadioButton','JCheckBox'];
+  const actions = ['JPasswordField','JButton','JTextField','JComboBox','JRadioButton','JCheckBox'];
   const reserved = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null _ var yield record sealed permits when String Object JFrame JScrollPane SwingUtilities ButtonGroup GridLayout Dimension WindowConstants ActionEvent Override java javax serialVersionUID').split(' ').concat(Object.keys(types)));
   const check = (ok, reason) => { if (!ok) throw new Error(reason); };
   const string = (v, max = 4096) => typeof v === 'string' && v.length <= max;
@@ -26,24 +27,63 @@
       Object.keys(obj).every(k => allowed.includes(k)), '設計中有不支援的欄位或結構');
   }
   function validate(d) {
-    fields(d, ['version','className','title','width','height','components']);
+    fields(d, ['version','className','title','width','height','components','windowEvent']);
+    check(d.windowEvent===undefined || typeof d.windowEvent==='boolean','視窗事件格式錯誤');
+    check(Array.isArray(d.components) && d.components.length<=150,'最多 150 個元件');
+    check(d.components.filter(c=>c?.defaultButton).length<=1,'只能設定一個預設按鈕');
     check(d.version === 1, '僅支援 version 1');
     identifier(d.className);
     check(!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(d.className), '請避開 Windows 保留檔名');
     check(string(d.title, 128), '視窗標題最多 128 字');
     number(d.width, 160, 3000, '畫布寬');
     number(d.height, 100, 2000, '畫布高');
-    check(Array.isArray(d.components) && d.components.length <= 150, '最多 150 個元件');
     const names = new Set([d.className]);
-    const panels = new Set();
+    const panels = new Set(), selectedGroups=new Set();
     for (const c of d.components) {
       check(c && typeof c.type === 'string' && Object.hasOwn(types, c.type), '無法辨識的 Swing 元件');
       const keys = ['type','name','x','y','w','h','parent'];
+      keys.push('enabled','background','keyEvent');
+      keys.push('keyTyped');
+      const flags=['enabled','keyEvent','keyTyped'];
+      if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) {
+        keys.push('itemEvent');flags.push('itemEvent');
+      }
+      if (c.type==='JTextArea') {keys.push('wrap');flags.push('wrap');}
+      if (c.type==='JButton') {keys.push('defaultButton');flags.push('defaultButton');}
+      if (['JTextField','JPasswordField','JLabel','JButton'].includes(c.type)) {
+        keys.push('align');
+        check(c.align===undefined || ['LEFT','CENTER','RIGHT'].includes(c.align),'不支援的對齊方式');
+      }
+      if (c.type!=='JPanel') {
+        keys.push('foreground','fontFamily','fontSize','bold','italic');
+        flags.push('bold','italic');
+        if (c.fontFamily!==undefined)
+          check(string(c.fontFamily,64) && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]*$/u.test(c.fontFamily) &&
+            c.fontFamily.trim()===c.fontFamily, '字型名稱限 1 至 64 字，請使用文字、數字、空格或 ._-');
+        if (c.fontSize!==undefined) number(c.fontSize,6,96,'字級');
+      }
+      for (const key of ['foreground','background']) if (c[key]!==undefined)
+        check(string(c[key],7) && /^#[0-9a-f]{6}$/i.test(c[key]),'顏色格式須為 #RRGGBB');
+      if (['JTextArea','JTextField','JPasswordField'].includes(c.type)) {
+        keys.push('documentEvent'); flags.push('documentEvent');
+      }
+      if (['JTextArea','JTextField','JPasswordField','JTable','JComboBox'].includes(c.type)) {
+        keys.push('editable');flags.push('editable');
+      }
+      if (['JCheckBox','JRadioButton'].includes(c.type)) {
+        keys.push('selected');flags.push('selected');
+        if (c.type==='JRadioButton' && c.selected) {
+          check(!selectedGroups.has(c.group),'同一群組只能預選一個單選按鈕');
+          selectedGroups.add(c.group);
+        }
+      }
+      for (const key of flags) check(c[key]===undefined || typeof c[key]==='boolean',key+' 需為布林值');
       identifier(c.name);
       check(!names.has(c.name), '名稱重複 ' + c.name);
       names.add(c.name);
       if (c.type === 'JPanel') {
-        keys.push('columns');
+        keys.push('columns','layout');
+        check(c.layout===undefined || ['GridLayout','FlowLayout'].includes(c.layout),'不支援的面板配置');
         number(c.columns, 1, 12, '面板欄數');
         check(!c.parent, '不支援面板巢狀排列');
         panels.add(c.name);
@@ -52,9 +92,13 @@
         keys.push('text');
         if (c.text !== undefined) label(c.text);
       }
-      if (c.type === 'JComboBox' || c.type === 'JTable') {
+      if (['JComboBox','JTable','JList'].includes(c.type)) {
         keys.push('items');
         check(Array.isArray(c.items) && c.items.length > 0 && c.items.length <= 100, '請輸入 1 到 100 行');
+        if (c.type!=='JTable') {
+          keys.push('selectedIndex');
+          if (c.selectedIndex!==undefined) number(c.selectedIndex,-1,c.items.length-1,'初始選項');
+        }
         c.items.forEach(v => { label(v); check(string(v,128) && !/[\r\n]/.test(v),'每項限單行 128 字'); });
       }
       if (actions.includes(c.type)) {

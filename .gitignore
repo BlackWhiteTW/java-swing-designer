@@ -2,3 +2,12 @@ dist/
 node_modules/
 *.vsix
 *.class
+
+*.vec
+*.vec.gz
+*.bin
+*.onnx
+*.mdb
+*.accdb
+*.jar
+*.bundle

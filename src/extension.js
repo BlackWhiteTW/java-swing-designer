@@ -136,9 +136,11 @@ async function resolve(document, panel, media) {
   });
   view.html = html;
 }
-function activate(context) {
+function activate(context,searchEngine) {
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
   context.subscriptions.push(
+    require('./access').register(vscode,media,webviewHtml,report),
+    require('./searchPanel').register(vscode,media,webviewHtml,report,searchEngine),
     require('./reference').register(vscode, media, webviewHtml, report),
     vscode.commands.registerCommand('swingDesigner.new', () => start(true)),
     vscode.commands.registerCommand('swingDesigner.open', () => start(false)),

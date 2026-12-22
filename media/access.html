@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}}; script-src 'nonce-{{nonce}}'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access / JDBC 連線助手</title>
+<link rel="stylesheet" href="{{file:library.css}}">
+</head><body>
+<header>
+<h1>Access / JDBC 連線助手</h1>
+<p>UCanAccess 3.0.3.1 · 只選自己信任的離線資料庫與驅動。此面板不執行 JAR、不讀取資料列。請先備份，勿使用外部連結表。</p>
+</header>
+<main>
+<h2>1　選擇課堂驅動</h2>
+<button id="driver">選擇 driver 資料夾</button>
+<pre id="folder"></pre><ul id="checks"></ul>
+<p>此處只核對檔名與 ZIP 開頭，無法證明內部版本或來源。請確認目錄只有這五份可信任的 JAR。</p>
+<h2>2　選擇資料庫</h2>
+<button id="database">選擇 .mdb 或 .accdb</button><pre id="db"></pre>
+<h2>3　建立欄位檢查程式</h2>
+<details><summary>檢視 Java 8 連線樣板</summary><pre id="template"></pre></details>
+<p>建立新檔，不覆寫既有 Java。指令會依儲存位置產生，請在已安裝 JDK 的本機終端機逐行執行。</p>
+<button id="save">建立 AccessInfo.java</button><pre id="source"></pre>
+<h2 id="shell">離線編譯與執行</h2>
+<pre id="commands">完成上方三步後顯示指令。</pre>
+<button id="copy" disabled>複製指令</button>
+<p id="status" role="status"></p>
+<p>ClassNotFoundException 或 NoClassDefFoundError 請檢查 classpath 與 JAR。SQLException 請檢查檔案格式、權限、加密及連結表。若出現舊驅動相容性問題，請使用課程指定的 JDK。</p>
+</main>
+<script nonce="{{nonce}}" src="{{file:access.js}}"></script></body></html>

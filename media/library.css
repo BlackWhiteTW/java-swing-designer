@@ -1,0 +1,18 @@
+* {box-sizing:border-box}
+body {margin:0 auto;padding:0 16px 24px;max-width:960px;color:var(--vscode-foreground);background:var(--vscode-editor-background)}
+header {padding:14px 0 6px;border-bottom:1px solid var(--vscode-panel-border,#8885)}
+.line,form {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+h1 {margin:0 8px 0 0;font-size:18px}
+#mode {padding:3px 8px;border-radius:10px;color:var(--vscode-badge-foreground);background:var(--vscode-badge-background)}
+p,small {line-height:1.5;color:var(--vscode-descriptionForeground)}
+input,button {font:inherit;border-radius:4px;padding:6px 10px;border:1px solid transparent}
+input {min-width:140px;flex:1;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border-color:var(--vscode-input-border,#8886)}
+button {cursor:pointer;color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground)}
+button:hover {background:var(--vscode-button-secondaryHoverBackground)}
+button:disabled {opacity:.55;cursor:default}
+#search {color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+:focus-visible {outline:2px solid var(--vscode-focusBorder)}
+article {border-bottom:1px solid var(--vscode-panel-border,#8885);padding:12px 0}
+article button {color:var(--vscode-textLink-foreground);background:none;text-align:left;overflow-wrap:anywhere;padding-left:0}
+pre {padding:12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--vscode-textCodeBlock-background);font:var(--vscode-editor-font-size,13px)/1.6 var(--vscode-editor-font-family,monospace)}
+small {margin-left:8px}

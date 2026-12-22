@@ -1,9 +1,9 @@
 {
   "name": "java-swing-designer",
   "publisher": "local-swing",
-  "displayName": "Swing Designer 離線介面設計器",
-  "description": "拖曳設計 Swing，匯出 Java 8 原始碼。可離線查詢、複製與插入 28 則 Java 相關範例。",
-  "version": "1.1.0",
+  "displayName": "Swing Designer Standard 離線介面設計器",
+  "description": "拖曳設計 Swing、設定外觀、匯出 Java 8、離線速查與本機文件檢索。",
+  "version": "1.2.0",
   "activationEvents": [
     "onStartupFinished"
   ],
@@ -23,7 +23,8 @@
   ],
   "scripts": {
     "test": "node --test",
-    "test:webview": "node scripts/webview.cjs"
+    "test:webview": "node scripts/webview.cjs",
+    "build:editions": "node scripts/build.cjs"
   },
   "contributes": {
     "commands": [
@@ -43,6 +44,14 @@
       {
         "command": "swingDesigner.reference",
         "title": "Swing Designer: Java 離線速查"
+      },
+      {
+        "command": "swingDesigner.library",
+        "title": "Swing Designer: 本機文件檢索"
+      },
+      {
+        "command": "swingDesigner.access",
+        "title": "Swing Designer: Access / JDBC 連線助手"
       }
     ],
     "menus": {

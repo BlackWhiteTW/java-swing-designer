@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}}; script-src 'nonce-{{nonce}}'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本機文件檢索</title>
+<link rel="stylesheet" href="{{file:library.css}}">
+</head>
+<body>
+<header>
+  <div class="line"><h1>本機文件檢索</h1><span id="mode"></span></div>
+  <div class="line" id="controls">
+    <button id="folder">選擇資料夾</button><button id="files">選擇檔案</button>
+    <button id="refresh">更新索引</button><button id="clear">全部清除</button>
+  </div>
+  <p id="stats">支援 UTF-8 的 .java、.md、.txt。重新選擇將取代目前索引。</p>
+  <form><input id="query" type="search" maxlength="160" aria-label="搜尋文件" placeholder="例如，如何逐行讀取文字檔？" autofocus><button id="search" type="submit">搜尋</button></form>
+  <p id="status" role="status">載入中…</p>
+</header>
+<main id="results" aria-label="文件片段"></main>
+<script nonce="{{nonce}}" src="{{file:library.js}}"></script>
+</body></html>
