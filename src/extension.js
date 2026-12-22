@@ -17,6 +17,40 @@ function report(e) {
   vscode.window.showErrorMessage('Swing Designer • ' + (e.code === 'EEXIST'
     ? '檔案已存在，未覆寫。請換檔名或 Java 類別名。' : e.message));
 }
+async function showDesign(uri = vscode.window.activeTextEditor?.document.uri) {
+  try {
+    if (!uri) return;
+    local(uri);
+    const group = vscode.window.tabGroups.activeTabGroup;
+    const original = group.activeTab;
+    await vscode.commands.executeCommand('vscode.openWith', uri, editor);
+    // openWith can leave the original text tab beside the new designer.
+    const opened = group.activeTab?.input;
+    if (original?.input instanceof vscode.TabInputText && !original.isDirty &&
+        !original.isPinned && group.tabs.includes(original) &&
+        original.input.uri.toString() === uri.toString() &&
+        opened instanceof vscode.TabInputCustom && opened.viewType === editor &&
+        opened.uri.toString() === uri.toString()) {
+      await vscode.window.tabGroups.close(original, true);
+    }
+  } catch (e) { report(e); }
+}
+// A fresh profile may resolve a startup file before caching custom editors.
+// Never take over a dirty buffer, a diff, a broken design or a user association.
+function startupDesign() {
+  const doc = vscode.window.activeTextEditor?.document;
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  if (!doc || doc.isDirty || !(input instanceof vscode.TabInputText) ||
+      input.uri.toString() !== doc.uri.toString()) return;
+  try {
+    local(doc.uri);
+    const settings = vscode.workspace.getConfiguration('workbench', doc.uri)
+      .inspect('editorAssociations');
+    if (settings?.globalValue || settings?.workspaceValue || settings?.workspaceFolderValue) return;
+    model.decode(doc.getText());
+    return doc.uri;
+  } catch { return; }
+}
 async function start(create) {
   try {
     let uri;
@@ -37,7 +71,7 @@ async function start(create) {
       if (!uri) return;
       local(uri);
     }
-    await vscode.commands.executeCommand('vscode.openWith', uri, editor);
+    await showDesign(uri);
   } catch (e) { report(e); }
 }
 async function resolve(document, panel, media) {
@@ -102,9 +136,15 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('swingDesigner.new', () => start(true)),
     vscode.commands.registerCommand('swingDesigner.open', () => start(false)),
+    vscode.commands.registerCommand('swingDesigner.show', showDesign),
     vscode.window.registerCustomEditorProvider(editor, {
       resolveCustomTextEditor: (doc,panel) => resolve(doc,panel,media)
     }, {webviewOptions:{retainContextWhenHidden:true}, supportsMultipleEditorsPerDocument:false})
   );
+  if (!context.globalState.get('initialized')) {
+    const uri = startupDesign();
+    if (uri) void showDesign(uri);
+    return context.globalState.update('initialized', true);
+  }
 }
 module.exports = {activate};
