@@ -1,0 +1,110 @@
+'use strict';
+const vscode = require('vscode');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const model = require('../media/model');
+const {exportNew} = require('./export');
+const editor = 'swingDesigner.editor';
+
+function local(uri) {
+  if (uri.scheme !== 'file' || uri.authority || !uri.fsPath.endsWith('.swing.json')) {
+    throw new Error('請選擇本機的 .swing.json 設計檔');
+  }
+  return uri.fsPath;
+}
+function report(e) {
+  vscode.window.showErrorMessage('Swing Designer • ' + (e.code === 'EEXIST'
+    ? '檔案已存在，未覆寫。請換檔名或 Java 類別名。' : e.message));
+}
+async function start(create) {
+  try {
+    let uri;
+    if (create) {
+      const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+      uri = await vscode.window.showSaveDialog({
+        defaultUri: folder && folder.scheme === 'file'
+          ? vscode.Uri.joinPath(folder, 'MainForm.swing.json')
+          : vscode.Uri.file(path.join(require('os').homedir(), 'MainForm.swing.json')),
+        saveLabel: '新增 Swing 設計'
+      });
+      if (!uri) return;
+      if (!uri.path.endsWith('.swing.json')) uri = uri.with({path:uri.path + '.swing.json'});
+      await fs.writeFile(local(uri), model.encode(model.blank()), {flag:'wx'});
+    } else {
+      [uri] = await vscode.window.showOpenDialog({canSelectMany:false,
+        filters:{'Swing Design':['json']}, openLabel:'開啟 Swing 設計'}) || [];
+      if (!uri) return;
+      local(uri);
+    }
+    await vscode.commands.executeCommand('vscode.openWith', uri, editor);
+  } catch (e) { report(e); }
+}
+async function resolve(document, panel, media) {
+  const file = local(document.uri);
+  const view = panel.webview;
+  view.options = {enableScripts:true, localResourceRoots:[media]};
+  const resource = name => view.asWebviewUri(vscode.Uri.joinPath(media, name)).toString();
+  const nonce = crypto.randomBytes(20).toString('hex');
+  const template = await fs.readFile(vscode.Uri.joinPath(media, 'index.html').fsPath, 'utf8');
+  const read = () => model.decode(document.getText());
+  const post = message => view.postMessage(message);
+  function refresh() {
+    try { post({kind:'load', design:read()}); }
+    catch (e) { post({kind:'invalid', error:e.message}); }
+  }
+  let expected;
+  const listener = vscode.workspace.onDidChangeTextDocument(event => {
+    if (event.document !== document || !event.contentChanges.length) return;
+    if (document.getText().replace(/\r\n/g, '\n') !== expected) refresh();
+  });
+  panel.onDidDispose(() => listener.dispose());
+
+  async function handle(message) {
+    const {kind, design} = message;
+    if (kind === 'ready') return refresh();
+    if (!['edit','save','export'].includes(kind)) return;
+    const current = model.encode(read());
+    if (current !== model.encode(kind === 'edit' ? message.before : design)) {
+      throw new Error('文件已變更，已重新讀取最新內容。');
+    }
+    if (kind === 'edit') {
+      const next = model.encode(design);
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(document.uri, new vscode.Range(document.positionAt(0),
+        document.positionAt(document.getText().length)), next);
+      expected = next;
+      try {
+        if (!await vscode.workspace.applyEdit(edit)) throw new Error('套用失敗，請重試');
+      } finally { expected = undefined; }
+      return;
+    }
+    if (document.isDirty && !await document.save()) throw new Error('設計未儲存，已停止操作');
+    if (model.encode(read()) !== current) throw new Error('文件已變更，請重試');
+    if (kind === 'save') return post({kind:'status', text:'已儲存 ' + path.basename(file)});
+    const target = await exportNew(path.dirname(file), design);
+    post({kind:'status', text:'已匯出 ' + path.basename(target)});
+    await vscode.window.showTextDocument(vscode.Uri.file(target), {preview:false});
+  }
+  // Serialize edits and toolbar actions so a quick export waits for the last drag.
+  let queue = Promise.resolve();
+  view.onDidReceiveMessage(message => {
+    queue = queue.then(() => handle(message)).catch(e => {
+      if (message.kind === 'edit') refresh();
+      report(e);
+    });
+  });
+  view.html = template.replaceAll('{{nonce}}', nonce).replaceAll('{{source}}', view.cspSource)
+    .replace(/\{\{file:([a-z.]+)\}\}/g, (_, name) => resource(name));
+}
+function activate(context) {
+  const media = vscode.Uri.joinPath(context.extensionUri, 'media');
+  context.subscriptions.push(
+    vscode.commands.registerCommand('swingDesigner.new', () => start(true)),
+    vscode.commands.registerCommand('swingDesigner.open', () => start(false)),
+    vscode.window.registerCustomEditorProvider(editor, {
+      resolveCustomTextEditor: (doc,panel) => resolve(doc,panel,media)
+    }, {webviewOptions:{retainContextWhenHidden:true}, supportsMultipleEditorsPerDocument:false})
+  );
+}
+module.exports = {activate};

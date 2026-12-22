@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "className": "EditorForm",
+  "title": "記事本",
+  "width": 600,
+  "height": 360,
+  "components": [
+    {
+      "type": "JTextArea",
+      "name": "notes",
+      "x": 20,
+      "y": 20,
+      "w": 560,
+      "h": 250,
+      "text": "第一行\n練習 \"Java\" \\ Swing"
+    },
+    {
+      "type": "JButton",
+      "name": "loadFile",
+      "x": 20,
+      "y": 290,
+      "w": 120,
+      "h": 40,
+      "text": "讀檔",
+      "action": true
+    },
+    {
+      "type": "JButton",
+      "name": "saveFile",
+      "x": 150,
+      "y": 290,
+      "w": 120,
+      "h": 40,
+      "text": "存檔",
+      "action": true
+    }
+  ]
+}

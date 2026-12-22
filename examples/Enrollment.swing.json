@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "className": "Enrollment",
+  "title": "選課登記",
+  "width": 600,
+  "height": 360,
+  "components": [
+    {
+      "type": "JLabel",
+      "name": "nameLabel",
+      "x": 30,
+      "y": 25,
+      "w": 90,
+      "h": 30,
+      "text": "姓名"
+    },
+    {
+      "type": "JTextField",
+      "name": "nameField",
+      "x": 130,
+      "y": 25,
+      "w": 190,
+      "h": 30,
+      "action": true
+    },
+    {
+      "type": "JComboBox",
+      "name": "course",
+      "x": 330,
+      "y": 25,
+      "w": 220,
+      "h": 30,
+      "items": [
+        "Java",
+        "資料庫"
+      ]
+    },
+    {
+      "type": "JPanel",
+      "name": "choices",
+      "x": 30,
+      "y": 80,
+      "w": 520,
+      "h": 100,
+      "columns": 2
+    },
+    {
+      "type": "JRadioButton",
+      "name": "shift0",
+      "x": 20,
+      "y": 20,
+      "w": 110,
+      "h": 30,
+      "text": "日間",
+      "group": "shift",
+      "parent": "choices"
+    },
+    {
+      "type": "JRadioButton",
+      "name": "shift1",
+      "x": 20,
+      "y": 55,
+      "w": 110,
+      "h": 30,
+      "text": "夜間",
+      "group": "shift",
+      "parent": "choices"
+    },
+    {
+      "type": "JCheckBox",
+      "name": "notice",
+      "x": 30,
+      "y": 210,
+      "w": 220,
+      "h": 30,
+      "text": "接收通知"
+    },
+    {
+      "type": "JButton",
+      "name": "submit",
+      "x": 420,
+      "y": 280,
+      "w": 130,
+      "h": 40,
+      "text": "登記",
+      "action": true
+    }
+  ]
+}

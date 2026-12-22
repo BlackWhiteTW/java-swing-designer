@@ -1,0 +1,48 @@
+{
+  "name": "java-swing-designer",
+  "publisher": "local-swing",
+  "displayName": "Swing Designer 離線介面設計器",
+  "description": "以本機視覺化畫布設計 Java Swing，匯出獨立 Java 8 原始碼。",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "files": [
+    "media",
+    "src",
+    "README.md",
+    "examples",
+    "ARCHITECTURE.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "swingDesigner.new",
+        "title": "Swing Designer: New 新增設計"
+      },
+      {
+        "command": "swingDesigner.open",
+        "title": "Swing Designer: Open 開啟設計"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "swingDesigner.editor",
+        "displayName": "Swing Designer",
+        "selector": [
+          {
+            "filenamePattern": "*.swing.json"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  }
+}

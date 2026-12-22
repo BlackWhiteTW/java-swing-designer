@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}}; script-src 'nonce-{{nonce}}'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing Designer</title>
+<link rel="stylesheet" href="{{file:style.css}}">
+</head>
+<body>
+<header>
+  <strong>Swing <span>Designer</span></strong>
+  <button id="undo" title="Ctrl+Z">復原</button>
+  <button id="redo" title="Ctrl+Y">重做</button>
+  <label><input type="checkbox" id="snap" checked> 10 px 吸附</label>
+  <div class="spacer"></div>
+  <button id="save">儲存</button>
+  <button id="export" class="primary">匯出 Java ↗</button>
+</header>
+<main>
+  <aside><h2>元件庫</h2><div id="palette"></div><p>點選新增，或直接拖到畫布上。</p></aside>
+  <section>
+    <div class="caption"><b>模擬預覽</b><span id="size"></span></div>
+    <div id="workspace">
+      <div id="frame"><div id="title"></div><div id="canvas" tabindex="0"></div></div>
+    </div>
+  </section>
+  <aside id="inspector">
+    <h2>屬性</h2><div id="properties"></div>
+    <h2>元件樹</h2><div id="tree"></div>
+  </aside>
+</main>
+<footer role="status" id="status">載入中…</footer>
+<script nonce="{{nonce}}" src="{{file:model.js}}"></script>
+<script nonce="{{nonce}}" src="{{file:app.js}}"></script>
+</body></html>

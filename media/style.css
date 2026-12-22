@@ -1,0 +1,54 @@
+* {box-sizing:border-box}
+:root {--edge:var(--vscode-panel-border, #8886);--blue:var(--vscode-focusBorder,#3794ff);--muted:var(--vscode-descriptionForeground)}
+body {height:100vh;min-width:510px;display:grid;grid-template-rows:auto 1fr auto;margin:0;padding:0;overflow:auto;color:var(--vscode-foreground);background:var(--vscode-editor-background)}
+header,footer,.caption {display:flex;gap:7px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--edge)}
+strong {font-size:15px;margin-right:10px}
+strong span {font-weight:400;color:var(--muted)}
+.spacer {flex:1}
+main {min-height:0;display:grid;grid-template-columns:144px minmax(140px,1fr) 218px}
+aside {overflow:auto;background:var(--vscode-sideBar-background);padding:0 10px 20px}
+h2 {font-size:12px;letter-spacing:1px;margin:15px 0 9px}
+p,.caption,footer {color:var(--muted);font-size:12px;line-height:1.6}
+button,input,textarea,select {color:inherit;font:inherit;border:1px solid transparent;border-radius:4px;padding:5px 7px;min-width:0}
+input:not([type=checkbox]),textarea,select {width:100%;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border-color:var(--vscode-input-border,var(--edge))}
+textarea {resize:vertical;min-height:65px}
+input[type=checkbox] {vertical-align:middle;accent-color:var(--blue)}
+button {cursor:pointer;color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground)}
+button:hover {background:var(--vscode-button-secondaryHoverBackground)}
+button:disabled {opacity:.45;cursor:default}
+.primary {background:var(--vscode-button-background);color:var(--vscode-button-foreground)}
+.primary:hover {background:var(--vscode-button-hoverBackground)}
+aside button {display:block;width:100%;text-align:left;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#palette button {cursor:grab;font-size:12px;padding:8px}
+#palette button b {display:inline-block;min-width:22px;text-align:center;margin-right:5px;color:inherit}
+#properties {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#properties>* {grid-column:span 2}
+#properties .half {grid-column:span 1}
+#properties label {display:block;font-size:12px}
+#properties input:not([type=checkbox]),#properties select,#properties textarea {display:block;margin-top:4px}
+#tree button {background:transparent;color:inherit}
+#tree button:hover {background:var(--vscode-list-hoverBackground)}
+#tree button.active {background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
+section {display:flex;flex-direction:column;min-width:0;min-height:0;border-inline:1px solid var(--edge)}
+.caption {justify-content:space-between}
+#workspace {overflow:auto;flex:1;padding:18px}
+#frame {margin:auto;width:max-content;box-shadow:0 5px 18px #0003;border:1px solid #9da7b3;border-radius:6px;overflow:hidden;font:14px "Segoe UI",sans-serif;color:#172436;background:#f5f6f8}
+#title {height:32px;border-bottom:1px solid #c6ced6;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#e3e9ef}
+#title::after {content:"—　□　×";float:right}
+#canvas {position:relative;outline:none;user-select:none;background:radial-gradient(#c9d1dc .9px,transparent 1px) -5px -5px / 10px 10px}
+#canvas.plain {background:none}
+.widget {position:absolute;cursor:move;touch-action:none;display:flex;align-items:center;justify-content:center;white-space:pre;overflow:hidden;line-height:1.3;border-radius:3px}
+.widget.selected {outline:2px solid #1477df;outline-offset:-2px}
+.handle {position:absolute;right:0;bottom:0;width:12px;height:12px;background:#1477df;border:1px solid white;cursor:nwse-resize}
+.JButton {border:1px solid #9da9b7;background:linear-gradient(#fff,#e2e7ed)}
+.JTextField,.JComboBox,.JTextArea,.JTable {background:white;border:1px solid #96a2af;padding:5px}
+.JLabel,.JTextField,.JComboBox,.JRadioButton,.JCheckBox,.JTextArea {justify-content:start}
+.JComboBox:after {content:"▾";margin-left:auto}
+.JTextArea,.JTable {align-items:start;border-right:10px solid #d6dbe2}
+.JTable {padding:0;background:repeating-linear-gradient(#fff 0 21px,#ccd5de 21px 22px)}
+.JTable span {flex:1;overflow:hidden;padding:3px 5px;background:#e3e9ef;border-right:1px solid #b7c3cc}
+.JPanel {display:grid;gap:6px;background:#dceafa88;border:1px dashed #6886a1}
+.JPanel>.widget {position:relative;cursor:pointer;min-width:0;min-height:0}
+footer {border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.error {color:var(--vscode-errorForeground)}
+@media(max-width:840px){main{grid-template-columns:112px minmax(140px,1fr) 174px}aside{padding-inline:6px}#palette button b,strong span{display:none}#workspace{padding:8px}header{gap:4px;padding:6px}strong{margin-right:0}}

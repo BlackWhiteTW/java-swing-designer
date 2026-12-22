@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "className": "Records",
+  "title": "學生成績查詢",
+  "width": 600,
+  "height": 360,
+  "components": [
+    {
+      "type": "JTextField",
+      "name": "keyword",
+      "x": 20,
+      "y": 20,
+      "w": 380,
+      "h": 32
+    },
+    {
+      "type": "JButton",
+      "name": "search",
+      "x": 420,
+      "y": 20,
+      "w": 150,
+      "h": 32,
+      "text": "查詢",
+      "action": true
+    },
+    {
+      "type": "JTable",
+      "name": "results",
+      "x": 20,
+      "y": 70,
+      "w": 550,
+      "h": 265,
+      "items": [
+        "學號",
+        "姓名",
+        "成績"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+'use strict';
+// Shared between the extension host and the local Webview.
+(function (root) {
+  const types = {
+    JLabel: [110, 30, '標籤'], JTextField: [160, 30, ''],
+    JButton: [110, 36, '按鈕'], JTextArea: [240, 120, ''],
+    JComboBox: [150, 32], JCheckBox: [130, 30, '核取'],
+    JRadioButton: [130, 30, '選項'], JTable: [360, 160], JPanel: [300, 130]
+  };
+  const actions = ['JButton','JTextField','JComboBox','JRadioButton','JCheckBox'];
+  const reserved = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null _ var yield record sealed permits when String Object JFrame JScrollPane SwingUtilities ButtonGroup GridLayout Dimension WindowConstants ActionEvent Override java javax serialVersionUID').split(' ').concat(Object.keys(types)));
+  const check = (ok, reason) => { if (!ok) throw new Error(reason); };
+  const string = (v, max = 4096) => typeof v === 'string' && v.length <= max;
+  function label(v) {
+    check(string(v) && !/^<html>/i.test(v), '文字最多 4096 字，不支援 HTML 標籤模式');
+  }
+  function identifier(v) {
+    check(string(v, 64) && /^[a-zA-Z][a-zA-Z0-9_]*$/.test(v) && !reserved.has(v),
+      '名稱須以英文字母開頭，限 64 位英數及底線，避開 Java 關鍵字與產生器使用的類名');
+  }
+  function number(v, min, max, key) {
+    check(Number.isInteger(v) && v >= min && v <= max, key + ' 須為 ' + min + ' 至 ' + max + ' 的整數');
+  }
+  function fields(obj, allowed) {
+    check(obj && typeof obj === 'object' && !Array.isArray(obj) &&
+      Object.keys(obj).every(k => allowed.includes(k)), '設計中有不支援的欄位或結構');
+  }
+  function validate(d) {
+    fields(d, ['version','className','title','width','height','components']);
+    check(d.version === 1, '僅支援 version 1');
+    identifier(d.className);
+    check(!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(d.className), '請避開 Windows 保留檔名');
+    check(string(d.title, 128), '視窗標題最多 128 字');
+    number(d.width, 160, 3000, '畫布寬');
+    number(d.height, 100, 2000, '畫布高');
+    check(Array.isArray(d.components) && d.components.length <= 150, '最多 150 個元件');
+    const names = new Set([d.className]);
+    const panels = new Set();
+    for (const c of d.components) {
+      check(c && typeof c.type === 'string' && Object.hasOwn(types, c.type), '無法辨識的 Swing 元件');
+      const keys = ['type','name','x','y','w','h','parent'];
+      identifier(c.name);
+      check(!names.has(c.name), '名稱重複 ' + c.name);
+      names.add(c.name);
+      if (c.type === 'JPanel') {
+        keys.push('columns');
+        number(c.columns, 1, 12, '面板欄數');
+        check(!c.parent, '不支援面板巢狀排列');
+        panels.add(c.name);
+      }
+      if (types[c.type].length > 2) {
+        keys.push('text');
+        if (c.text !== undefined) label(c.text);
+      }
+      if (c.type === 'JComboBox' || c.type === 'JTable') {
+        keys.push('items');
+        check(Array.isArray(c.items) && c.items.length > 0 && c.items.length <= 100, '請輸入 1 到 100 行');
+        c.items.forEach(v => { label(v); check(string(v,128) && !/[\r\n]/.test(v),'每項限單行 128 字'); });
+      }
+      if (actions.includes(c.type)) {
+        keys.push('action');
+        check(c.action === undefined || typeof c.action === 'boolean', '事件開關格式錯誤');
+      }
+      if (c.type === 'JRadioButton') {
+        keys.push('group');
+        check(string(c.group, 64) && c.group.trim(), '請輸入 1 到 64 字的群組名稱');
+      }
+      fields(c, keys);
+      number(c.w, 20, 3000, '寬');
+      number(c.h, 20, 2000, '高');
+      number(c.x, 0, c.parent ? 3000 : d.width - c.w, 'X（請確認元件未超出畫布）');
+      number(c.y, 0, c.parent ? 2000 : d.height - c.h, 'Y（請確認元件未超出畫布）');
+    }
+    for (const c of d.components) check(c.parent === undefined || panels.has(c.parent), '容器必須是已存在的 JPanel');
+    check(JSON.stringify(d).length <= 350000, '設計資料過大，請減少文字或項目');
+    return d;
+  }
+  const api = {types, actions, validate,
+    blank: () => ({version:1, className:'MainForm', title:'我的視窗', width:600, height:360, components:[]}),
+    encode: d => JSON.stringify(validate(d), null, 2) + '\n',
+    decode: s => validate(JSON.parse(s.replace(/^\uFEFF/, '')))};
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.SwingModel = api;
+})(globalThis);
