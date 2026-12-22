@@ -37,3 +37,11 @@
 - src/library.js 只依本機選取建立記憶體索引。src/searchPanel.js 僅接受當前搜尋結果的索引與代次，開檔前檢查路徑、檔案大小與修改時間。強化版主動選模型後才載入權重，模型與片段向量不寫入磁碟。可設 TEST_VEC 指向本機中文 fastText 樣本，另測「醫生」搜尋「醫院」。
 - src/access.js 核對五份指定 JAR 的名稱和 ZIP 開頭。src/AccessInfo.java 以 Jackcess 唯讀開啟並拒絕外部連結表，JDBC 只列結構。使用 Maven Central 的 UCanAccess 3.0.3.1、Jackcess 2.1.3、HSQLDB 2.3.1（測試時檔名為 hsqldb.jar）、commons-lang 2.6、commons-logging 1.1.1，對合成 Access 2000 / 2010 各測一次。正式使用的 JAR 內容與版本須由使用者確認。可設 TEST_DRIVER 讓面板測試使用已備妥的五份檔案。
 - 編譯驗證是 JDK 21 的 --release 8，實際連線測試則使用 JDK 21。未直接在 Windows 或 JDK 8 執行。測試過的公開驅動、向量及合成資料不隨程式發布。
+
+## 1.3.0 事件組裝器
+
+- 外層設計維持 version 1。元件可增加 logic 物件，內含 version 1 及 keyReleased 或 action 陣列。對應的 keyEvent 或 action 旗標必須開啟。兩者可以並存。刪除所有程式後移除 logic，原有旗標及 TODO 行為保留。
+- media/composer.js 管理尚未套用的草稿。套用前再次驗證整份候選設計。套用後沿用原有 change、復原紀錄、WorkspaceEdit 和儲存流程。外部文件重載會關閉草稿，避免覆寫其他編輯。
+- media/logic.js 僅接受 read、int、each、range、add、show。each 和 range 以 body 陣列保存子區塊。區塊複製外層變數型別與已確認的數字範圍，區塊內的宣告不外洩。名稱及參數必須符合白名單，事件不得包含原始 Java 片段。
+- 預覽與匯出共同產生靜態事件綁定方法，建構子在版面初始化後以具名元件作參數呼叫。未組裝事件繼續使用原有處理方法。避免同一事件綁定兩次。
+- test/LogicSmoke.java 不建立 JFrame。它在 Swing EDT 以實際文字區、按鈕及標籤呼叫生成的綁定方法，送出 KeyEvent 給註冊的 KeyListener，並呼叫 JButton.doClick。測試覆蓋空白、英文字母、數字、混合文字、刪除與重算，另以大寫字母計數驗證同一組步驟可重用。scripts/webview.cjs 也會對從介面操作匯出的原始碼執行相同測試。

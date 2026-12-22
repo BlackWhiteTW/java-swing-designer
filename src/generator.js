@@ -1,5 +1,5 @@
 'use strict';
-const {validate} = require('../media/model');
+const {validate,logic} = require('../media/model');
 
 // Escape Java source controls, literal backslashes and isolated UTF-16 surrogates.
 function quote(text = '') {
@@ -38,6 +38,7 @@ function generate(design) {
   body('setContentPane(_root);');
   body('_root.setPreferredSize(new Dimension(' + width + ', ' + height + '));');
   const groups = new Map();
+  const bindings = [];
   for (const c of components) {
     lines.push('');
     let view = c.name;
@@ -85,9 +86,11 @@ function generate(design) {
       body(view+'.setPreferredSize(new Dimension('+c.w+', '+c.h+'));');
     body((c.parent || '_root') + '.add(' + view + ');');
     if (c.itemEvent) body(name+'.addItemListener(this::onItem_'+name+');');
-    if (c.keyEvent || c.keyTyped) {
+    bindings.push(...logic.programs(design,c));
+    const keyStub=c.keyEvent && !c.logic?.keyReleased;
+    if (keyStub || c.keyTyped) {
       body(name+'.addKeyListener(new java.awt.event.KeyAdapter() {');
-      if (c.keyEvent) body('    @Override public void keyReleased(java.awt.event.KeyEvent event) { onKey_'+name+'(event); }');
+      if (keyStub) body('    @Override public void keyReleased(java.awt.event.KeyEvent event) { onKey_'+name+'(event); }');
       if (c.keyTyped) body('    @Override public void keyTyped(java.awt.event.KeyEvent event) { onTyped_'+name+'(event); }');
       body('});');
     }
@@ -97,9 +100,10 @@ function generate(design) {
         body('    @Override public void '+method+'(javax.swing.event.DocumentEvent event) { onText_'+name+'(event); }');
       body('});');
     }
-    if (c.action) body(c.name + '.addActionListener(this::on_' + c.name + ');');
+    if (c.action && !c.logic?.action) body(c.name + '.addActionListener(this::on_' + c.name + ');');
   }
   lines.push('');
+  for (const binding of bindings) body(binding.call);
   if (design.windowEvent) {
     body('addWindowListener(new java.awt.event.WindowAdapter() {');
     body('    @Override public void windowClosing(java.awt.event.WindowEvent event) {');
@@ -110,7 +114,8 @@ function generate(design) {
   body('pack();');
   body('setLocationRelativeTo(null);');
   lines.push('    }');
-  for (const c of components.filter(c => c.action)) {
+  for (const binding of bindings) lines.push('',binding.method);
+  for (const c of components.filter(c => c.action && !c.logic?.action)) {
     lines.push('', '    private void on_' + c.name + '(ActionEvent _event) {',
       '        // TODO 在此撰寫 ' + c.name + ' 的事件處理', '    }');
   }
@@ -119,7 +124,7 @@ function generate(design) {
       '        // TODO 選項改變時處理', '    }');
     if (c.keyTyped) lines.push('', '    private void onTyped_'+c.name+'(java.awt.event.KeyEvent event) {',
       '        // TODO 輸入字元時處理', '    }');
-    if (c.keyEvent) lines.push('', '    private void onKey_'+c.name+'(java.awt.event.KeyEvent event) {',
+    if (c.keyEvent && !c.logic?.keyReleased) lines.push('', '    private void onKey_'+c.name+'(java.awt.event.KeyEvent event) {',
       '        // TODO 放開按鍵時處理', '    }');
     if (c.documentEvent) lines.push('', '    private void onText_'+c.name+'(javax.swing.event.DocumentEvent event) {',
       '        // TODO 文字變更時處理，勿在此修改同一份文件', '    }');

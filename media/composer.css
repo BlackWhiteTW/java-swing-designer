@@ -1,0 +1,24 @@
+#composer {width:min(1160px,96vw);height:min(860px,94vh);max-width:96vw;max-height:94vh;padding:0;border:1px solid var(--edge);border-radius:8px;color:var(--vscode-foreground);background:var(--vscode-editor-background);box-shadow:0 12px 50px #0005}
+#composer[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#composer::backdrop {background:#0007}
+.logic-bar,.logic-row {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.logic-bar {padding:10px 14px;background:var(--vscode-sideBar-background);border-block:1px solid var(--edge)}
+.logic-owner,.logic-status,.logic-row b {flex:1;overflow-wrap:anywhere}
+.logic-bar select {width:auto;max-width:100%}
+.logic-grid {display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);min-height:0}
+.logic-editor,.logic-preview {overflow:auto;padding:12px 14px}
+.logic-preview {border-left:1px solid var(--edge);background:var(--vscode-textCodeBlock-background)}
+.logic-preview h2 {margin:0 0 12px}
+#logic-code {font:var(--vscode-editor-font-size,13px)/1.6 var(--vscode-editor-font-family,monospace);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.logic-step {background:var(--vscode-editor-background);border:1px solid var(--edge);border-radius:6px;padding:9px;margin:0 0 9px}
+.logic-step small {display:block;margin:10px 0 6px;color:var(--vscode-descriptionForeground)}
+.logic-step>.logic-list {border-left:2px solid var(--blue);padding-left:9px}
+.logic-row button {padding:4px 7px;font-size:12px}
+.logic-row select {width:auto;flex:1}
+.logic-params {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px;margin-top:8px}
+.logic-params label {min-width:0;font-size:12px}
+.logic-params input,.logic-params select {margin-top:4px}
+.logic-insert {padding:5px 0}
+.logic-status {font-size:12px;line-height:1.55}
+#properties #compose {text-align:center}
+@media(max-width:830px){.logic-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,1fr)}.logic-preview{border-top:1px solid var(--edge)}.logic-editor,.logic-preview{padding:8px}.logic-step{padding:6px}.logic-owner{min-width:100px}}

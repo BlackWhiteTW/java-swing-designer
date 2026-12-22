@@ -1,0 +1,166 @@
+'use strict';
+// One compiler for the Webview preview and extension-host export.
+(function(root) {
+  const events = {
+    keyReleased:{flag:'keyEvent',title:'KeyAdapter · keyReleased'},
+    action:{flag:'action',title:'ActionListener · actionPerformed'}
+  };
+  const textTypes=['JTextField','JTextArea','JLabel'];
+  const keys={
+    read:['source','name'], int:['name','initial'], each:['text','name','body'],
+    range:['char','from','to','body'], add:['name','mode'], show:['target','value']
+  };
+  function check(ok,message) { if (!ok) throw new Error(message); }
+  function object(value) {return value && typeof value==='object' && !Array.isArray(value);}
+  function literal(ch) {
+    check(typeof ch==='string' && ch.length===1 && !/[\x00-\x1f\x7f-\x9f\ud800-\udfff]/.test(ch),
+      '範圍兩端都要填一個可顯示的字元（不含代理對）');
+    return "'"+(ch==="'" || ch==='\\'?'\\':'')+ch+"'";
+  }
+  function walk(steps,visit) {
+    for (const step of steps) {
+      visit(step);
+      if (step.body) walk(step.body,visit);
+    }
+  }
+  function rename(owner,from,to) {
+    for(const key of Object.keys(events)) walk(owner.logic?.[key]||[],step=>{
+      if(step.source===from) step.source=to;
+      if(step.target===from) step.target=to;
+    });
+  }
+  function create(identifier,actions) {
+    function available(c) {
+      const list=[];
+      if (actions.includes(c.type)) list.push('action');
+      if (!['JPanel','JLabel'].includes(c.type)) list.push('keyReleased');
+      return list;
+    }
+
+    function compile(design,owner,event,steps) {
+      check(available(owner).includes(event),'元件不支援此事件');
+      const components=new Map(design.components.map(c=>[c.name,c]));
+      const refs=new Map([[owner.name,owner]]);
+      const names=new Set([design.className,...components.keys()]);
+      const lines=[];
+      let count=0;
+      function reference(name) {
+        const c=components.get(name);
+        check(c && textTypes.includes(c.type),'文字元件「'+(name||'未選擇')+'」不存在或類型不適用，請重新選擇來源或目的地');
+        refs.set(name,c);
+        return c;
+      }
+      function declare(name,type,scope) {
+        identifier(name);
+        check(!names.has(name),'變數名稱重複或與元件、類別同名「'+name+'」');
+        names.add(name);
+        scope.set(name,type);
+      }
+      function block(items,scope,depth,path,inLoop,digits) {
+        check(Array.isArray(items) && items.length>0,'區塊內至少需要一個步驟');
+        check(path.length<5,'巢狀區塊最多五層');
+        const write=s=>lines.push('    '.repeat(depth)+s);
+        function requireType(name,type) {
+          check(scope.get(name)===type,'「'+(name||'未選擇')+'」需為已宣告且在此範圍內的 '+type);
+        }
+        for(let i=0;i<items.length;i++) {
+          const b=items[i],position=path.concat(i+1);
+          try {
+            check(++count<=48,'每個事件最多 48 個步驟');
+            check(object(b) && typeof b.op==='string' && Object.hasOwn(keys,b.op),'未知步驟');
+            const fields=['op',...keys[b.op]];
+            if (b.op==='add' && b.mode==='digit') fields.push('char');
+            check(Object.keys(b).every(k=>fields.includes(k)) && fields.every(k=>Object.hasOwn(b,k)),
+              '步驟欄位缺漏或含未支援參數');
+            switch (b.op) {
+              case 'read':
+                reference(b.source);
+                declare(b.name,'String',scope);
+                write('String '+b.name+' = '+b.source+'.getText();');
+                break;
+              case 'int':
+                check(Number.isInteger(b.initial) && b.initial>=-2147483648 && b.initial<=2147483647,
+                  '初始值需為 32 位元整數');
+                declare(b.name,'int',scope);
+                write('int '+b.name+' = '+b.initial+';');
+                break;
+              case 'each': {
+                check(!inLoop,'請勿在逐字元迴圈內再加入迴圈');
+                requireType(b.text,'String');
+                const inner=new Map(scope);
+                declare(b.name,'char',inner);
+                write('for (char '+b.name+' : '+b.text+'.toCharArray()) {');
+                block(b.body,inner,depth+1,position,true,digits);
+                write('}');
+                break;
+              }
+              case 'range': {
+                requireType(b.char,'char');
+                const from=literal(b.from),to=literal(b.to);
+                check(b.from<=b.to,'字元起點不可大於終點');
+                const narrowed=new Set(digits);
+                if (b.from>='0' && b.to<='9') narrowed.add(b.char);
+                write('if ('+b.char+' >= '+from+' && '+b.char+' <= '+to+') {');
+                block(b.body,new Map(scope),depth+1,position,inLoop,narrowed);
+                write('}');
+                break;
+              }
+              case 'add':
+                requireType(b.name,'int');
+                check(b.mode==='one'||b.mode==='digit','請選擇累加方式');
+                if (b.mode==='one') write(b.name+'++;');
+                else {
+                  requireType(b.char,'char');
+                  check(digits.has(b.char),'數字累加需在同一字元的 0 到 9 之內的範圍判斷中');
+                  write(b.name+' += '+b.char+" - '0';");
+                }
+                break;
+              case 'show': {
+                const target=reference(b.target);
+                const type=scope.get(b.value);
+                check(type==='int'||type==='String','請選用此範圍內已宣告的 String 或 int 變數');
+                if (type==='String' && target.type==='JLabel')
+                  write(b.target+'.putClientProperty("html.disable", java.lang.Boolean.TRUE);');
+                write(b.target+'.setText('+(type==='int'?'String.valueOf('+b.value+')':b.value)+');');
+                break;
+              }
+            }
+          } catch(e) {
+            if (e.message.startsWith('步驟 ')) throw e;
+            throw Error('步驟 '+position.join('.')+'　'+e.message);
+          }
+        }
+      }
+      const key=event==='keyReleased';
+      block(steps,new Map(),key?4:3,[],false,new Set());
+      const name=(key?'bindKey_':'bindAction_')+owner.name;
+      const params=Array.from(refs.values(),c=>c.type+(['JList','JComboBox'].includes(c.type)?'<String>':'')+' '+c.name);
+      const method=['    private static void '+name+'('+params.join(', ')+') {'];
+      if (key) {
+        method.push('        '+owner.name+'.addKeyListener(new java.awt.event.KeyAdapter() {',
+          '            @Override public void keyReleased(java.awt.event.KeyEvent _event) {',
+          ...lines,'            }','        });');
+      } else method.push('        '+owner.name+'.addActionListener(_event -> {',...lines,'        });');
+      method.push('    }');
+      return {method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
+    }
+
+    function programs(design,c) {
+      if (c.logic===undefined) return [];
+      const data=c.logic;
+      check(object(data) && data.version===1,c.name+' 的事件組裝格式需為 version 1');
+      const list=Object.keys(data).filter(k=>k!=='version');
+      check(list.length && list.every(key=>Object.hasOwn(events,key)),c.name+' 的事件名稱缺漏或不支援');
+      return list.map(key=>{
+        try {
+          check(available(c).includes(key),'此元件不支援此事件');
+          check(c[events[key].flag]===true,'已有組裝步驟，請先在事件編輯器移除步驟才能取消勾選');
+          return compile(design,c,key,data[key]);
+        } catch(e) {throw Error(c.name+' · '+events[key].title+'　'+e.message);}
+      });
+    }
+    return {available,compile,programs,events,rename,textTypes,walk};
+  }
+  if (typeof module!=='undefined') module.exports={create};
+  else root.SwingLogic={create};
+})(globalThis);

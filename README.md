@@ -1,4 +1,4 @@
-# Swing Designer 1.2.0
+# Swing Designer 1.3.0
 
 繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
@@ -8,8 +8,8 @@
 
 | 版本 | 安裝檔 | 使用方式 |
 |---|---|---|
-| 普通版 Standard | `java-swing-designer-standard-1.2.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
-| 強化版 Enhanced | `java-swing-designer-enhanced-1.2.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+| 普通版 Standard | `java-swing-designer-standard-1.3.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.3.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
 兩版使用同一識別碼 `local-swing.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
@@ -29,13 +29,34 @@
 - Ctrl+D 複製元件（面板只複製空容器），方向鍵微調 1 px，Shift 加方向鍵移動 10 px。Delete 刪除，Ctrl+Z / Ctrl+Y 復原及重做。刪除面板也會移除子元件。
 - 支援 JLabel、JTextField、JPasswordField、JTextArea、JButton、JCheckBox、JRadioButton、JComboBox、JList、JTable、JPanel。單選按鈕用相同群組名稱互斥。選項及表頭每行一項。密碼欄不保存預設密碼。JTable 起始為空表，與文字區和清單自帶 JScrollPane。
 - 在元件屬性指定容器即可加入一層 JPanel，按新增順序使用 GridLayout 或靠左 FlowLayout。GridLayout 等分，FlowLayout 依指定寬高換行。容器內由版面管理器定位。BorderLayout、BoxLayout 可查範例，沒有視覺化編排。未提供多選對齊、分布、JTabbedPane 或 Java 反向解析。
-- 依元件可選 ActionListener（含文字欄 Enter）、ItemListener、KeyAdapter 的 keyReleased / keyTyped、DocumentListener 和視窗 WindowAdapter。實際鍵盤事件需元件取得焦點。另可設定預設按鈕、對齊和文字區換行。事件只產生 TODO。
+- 依元件可選 ActionListener（含文字欄 Enter）、ItemListener、KeyAdapter 的 keyReleased / keyTyped、DocumentListener 和視窗 WindowAdapter。實際鍵盤事件需元件取得焦點。另可設定預設按鈕、對齊和文字區換行。未組裝的事件保留 TODO。
 - 按儲存、匯出 Java。程式在設計檔旁，名稱依類別決定。已存在的 Java 不會被覆寫。請在手寫事件前完成版面，重新匯出時改類別名稱並自行合併。使用終端機在檔案目錄執行
 
 ```sh
 javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
+
+### 組裝事件邏輯（1.3.0）
+
+1. 在畫布選取能接收事件的元件，按右側屬性最上方的「組裝事件邏輯」。有步驟時按鈕顯示「編輯事件步驟」。
+2. 選擇 KeyAdapter · keyReleased 或 ActionListener · actionPerformed。文字欄可用 Enter，按鈕可用點擊。JTextArea 適用 keyReleased。JLabel 和 JPanel 不提供組裝入口。
+3. 在清單下方選步驟並按「新增步驟」。迴圈與條件各有自己的新增列，左側色線表示內部區塊。用上移、下移、刪除或復原、重做調整。預覽只顯示選定事件的 Java 綁定方法，匯出會使用同一段內容。
+4. 按「套用步驟」啟用有步驟的事件並回到畫布，再按儲存。Ctrl+S 可在組裝器內套用並儲存。取消或 Esc 會捨棄本次草稿。套用後可在畫布復原整次變更。
+5. 刪除某事件的全部步驟並套用，會保留原本勾選的 TODO 骨架。此時可再取消該事件。改名會更新來源與目的引用。若要刪除仍被引用的元件，請先改選來源或目的。
+
+| 步驟 | 參數與規則 |
+|---|---|
+| 讀取文字 | 選 JTextField、JTextArea 或 JLabel，指定新的 String 變數。 |
+| 宣告整數 | 設定 int 名稱與初始值。每次事件觸發都會重新初始化。 |
+| 逐字元走訪 | 選已宣告的字串，指定每次走訪的 char 名稱。 |
+| 判斷字元範圍 | 選區塊內可用的 char，輸入含首尾的單一字元範圍。 |
+| 整數累加 | 指定已宣告的 int，每次加 1，或在限定為 0 到 9 之內的條件區塊，加上該數字字元的值。 |
+| 顯示結果 | 明確選擇 String 或 int 變數及目的文字元件。若只要顯示最後結果，請放在迴圈外。 |
+
+例如要計算大寫英文字母個數，可讀取文字、宣告整數、逐字元走訪，在 A 到 Z 的條件區塊內每次加 1，最後在外層顯示結果。這些步驟由你自行組裝。
+
+每個事件最多 48 步、含外層最多 5 層，不支援巢狀迴圈。字元採 Java UTF-16 char，整數遵循 Java int 溢位規則。按鍵事件需要焦點，滑鼠貼上不一定觸發。變數只在宣告後及其區塊內有效，請避開元件、類別及其他變數的名稱。參數有誤時依編號修正，未完成的草稿不能套用。既有設計檔仍為 v1，含新欄位的檔案請使用 1.3.0 或更新版本。
 
 ## 二、離線知識庫
 
@@ -82,4 +103,4 @@ java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
 
 使用 Node.js 18+、JDK 17+。執行 `npm test`，再以 `npm ci --ignore-scripts` 安裝開發用 jsdom 並執行 `npm run test:webview`。建置時用 `npm run build:editions`，分別在 dist/standard 和 dist/enhanced 執行 `vsce package --no-dependencies --skip-license` 並指定不同的 `--out` 路徑。
 
-測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。這是 jsdom 與模擬 VS Code API，不能取代原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。
+測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。組裝器測試會執行編譯後的無頭 Swing 事件。操作介面使用 jsdom 與模擬 VS Code API，不能取代原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。

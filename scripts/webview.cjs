@@ -399,3 +399,124 @@ test('Access assistant → driver / database → exclusive save and classpath',a
   assert.match(errors.shift(),/未覆寫/);
   panel.dispose();
 });
+
+test('composer UI: nested events, validation, undo, rename, save, reopen and execute exported Java',async()=>{
+  const {execFileSync}=require('node:child_process');
+  const designFile=path.join(dir,'LogicForm.swing.json');
+  api.window.showSaveDialog=async()=>uri(designFile);
+  api.window.showOpenDialog=async()=>[uri(designFile)];
+  api.window.showTextDocument=async resource=>assert.equal(path.dirname(resource.fsPath),dir);
+  await command('new');
+  await wait(()=>$('#prop-className'));
+  fill('#prop-className','LogicForm');
+  function widget(type,name) {
+    $('#palette button[title="'+type+'"]').click();
+    fill('#prop-name',name);
+  }
+  function select(name) {
+    [...win.document.querySelectorAll('#tree button')].find(b=>b.textContent.trim()===name).click();
+  }
+  const ctrl=key=>$('#composer [data-action="'+key+'"]');
+  function add(op,where='root') {
+    const row='.logic-list[data-path="'+where+'"] > .logic-insert';
+    fill(row+' select',op);
+    $(row+' button').click();
+  }
+  function edit(op,field,value) {
+    const selector='.logic-step[data-op="'+op+'"] > .logic-params [data-field="'+field+'"]';
+    fill(selector,value,$(selector).tagName==='INPUT'?'input':'change');
+  }
+  function compose(from,to,mode,target) {
+    add('read');
+    assert(ctrl('apply').disabled);
+    edit('read','source','entry');
+    add('int');
+    add('each');
+    assert.match($('#logic-status').textContent,/至少需要/);
+    add('range','3');
+    edit('range','from',from);
+    edit('range','to',to);
+    add('add','3.1');
+    edit('add','mode',mode);
+    add('show');
+    assert(ctrl('apply').disabled);
+    edit('show','value','total');
+    edit('show','target',target);
+    assert(!ctrl('apply').disabled,$('#logic-status').textContent);
+    assert.match($('#logic-code').textContent,/for \(char ch/);
+  }
+  widget('JLabel','beforeRename');
+  widget('JTextArea','entry');
+  $('#compose').click();
+  assert.equal($('#logic-event').value,'keyReleased');
+  compose('1','9','digit','beforeRename');
+  $('.logic-step[data-op="each"] [data-action="up"]').click();
+  assert(ctrl('apply').disabled);
+  assert.match($('#logic-status').textContent,/int/);
+  $('.logic-step[data-op="each"] [data-action="down"]').click();
+  assert(!ctrl('apply').disabled);
+  $('.logic-step[data-op="add"] [data-action="delete"]').click();
+  assert(ctrl('apply').disabled);
+  ctrl('undo').click(); assert(!ctrl('apply').disabled);
+  ctrl('redo').click(); assert(ctrl('apply').disabled);
+  ctrl('undo').click();
+  ctrl('apply').click();
+  assert($('#prop-keyEvent').checked);
+  $('#undo').click(); assert(!$('#prop-keyEvent').checked);
+  $('#redo').click(); assert($('#prop-keyEvent').checked);
+  $('#prop-keyEvent').click();
+  assert.match($('#status').textContent,/取消勾選/);
+  select('beforeRename');
+  $('#canvas').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Delete',bubbles:true}));
+  assert.match($('#status').textContent,/不存在/);
+  assert($('.JLabel'));
+  fill('#prop-name','result');
+  widget('JButton','count');
+  $('#compose').click();
+  assert.equal($('#logic-event').value,'action');
+  compose('A','Z','one','result');
+  const actionPreview=$('#logic-code').textContent;
+  fill('#logic-event','keyReleased');
+  add('int');
+  ctrl('cancel').click();
+  assert.equal($('#compose').textContent,'組裝事件邏輯');
+  $('#compose').click();
+  compose('A','Z','one','result');
+  $('#composer').dispatchEvent(new win.KeyboardEvent('keydown',{key:'s',ctrlKey:true,bubbles:true}));
+  await wait(()=>$('#status').textContent.includes('已儲存'));
+  const stored=JSON.parse(fs.readFileSync(designFile,'utf8'));
+  assert.equal(stored.components[1].logic.keyReleased[3].target,'result');
+  assert.equal(stored.components[2].logic.version,1);
+  panel.dispose();
+  await command('open');await wait(()=>$('.JTextArea'));
+  select('entry');
+  $('#compose').click();
+  const keyPreview=$('#logic-code').textContent;
+  assert.match(keyPreview,/result.setText/);
+  for (let i=0;i<4;i++) $('.logic-list[data-path="root"] > .logic-step [data-action="delete"]').click();
+  ctrl('apply').click();
+  assert($('#prop-keyEvent').checked);
+  assert.equal($('#compose').textContent,'組裝事件邏輯');
+  $('#undo').click();
+  $('#save').click();
+  await wait(()=>$('#status').textContent.includes('已儲存'));
+  const valid=document.getText();
+  const bad=JSON.parse(valid);
+  bad.components[1].logic.keyReleased[3].target='absent';
+  document.update(JSON.stringify(bad));
+  assert($('#export').disabled);
+  assert.match($('#status').textContent,/absent/);
+  document.update(valid);
+  assert(!$('#export').disabled);
+  $('#export').click();
+  await wait(()=>$('#status').textContent.includes('已匯出'));
+  const source=path.join(dir,'LogicForm.java');
+  const text=fs.readFileSync(source,'utf8');
+  assert(text.includes(keyPreview) && text.includes(actionPreview));
+  execFileSync('javac',['--release','8','-encoding','UTF-8','-d',dir,source,path.join(__dirname,'../test/LogicSmoke.java')]);
+  const run=execFileSync('java',['-Djava.awt.headless=true','-cp',dir,'LogicSmoke'],{timeout:20000,encoding:'utf8'});
+  assert.match(run,/PASS: keyReleased x9 and ActionListener x2/);
+  console.log(run.trim());
+  assert.deepEqual(errors,[]);
+  panel.dispose();
+});

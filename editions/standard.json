@@ -1,5 +1,5 @@
 {
   "main": "./src/extension.js",
   "displayName": "Swing Designer Standard 普通版",
-  "description": "拖曳設計 Swing、匯出 Java 8、離線速查、本機關鍵字檢索及 Access/JDBC 連線助手。"
+  "description": "拖曳設計 Swing、組裝事件、匯出 Java 8、離線速查、本機關鍵字檢索及 Access/JDBC 連線助手。"
 }

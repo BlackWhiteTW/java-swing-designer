@@ -102,6 +102,7 @@ function duplicate() {
     let n=1;
     while (design.components.some(item=>item.name===stem+n) || design.className===stem+n) n++;
     copy.name=stem+n;
+    SwingModel.logic.rename(copy,original.name,copy.name);
     delete copy.defaultButton;
     if (copy.type==='JRadioButton') copy.selected=false;
     if (!copy.parent) {copy.x+=20;copy.y+=20;fit(copy);}
@@ -244,7 +245,10 @@ function properties(c) {
       }
       if (key==='name' && c.type==='JPanel' && !v) throw Error('面板需有名稱');
       if (key === 'name') {
-        for (const child of design.components) if (child.parent === c.name) child.parent = v;
+        for (const child of design.components) {
+          if (child.parent === c.name) child.parent = v;
+          SwingModel.logic.rename(child,c.name,v);
+        }
         selected = v;
       }
       if (key === 'parent' && !v) {
@@ -264,6 +268,14 @@ function properties(c) {
     return;
   }
   node('strong',box,c.type);
+  if (SwingModel.logic.available(c).length) {
+    const compose=node('button',box,c.logic?'編輯事件步驟':'組裝事件邏輯');
+    compose.id='compose';
+    compose.className='primary';
+    compose.onclick=()=>SwingComposer.open(design,c,next=>change(()=>{
+      design.components[design.components.indexOf(c)]=next;
+    }),()=>$('save').click());
+  }
   field('元件名稱','name');
   if (c.type !== 'JPanel') field('容器','parent','select', [['','JFrame'], ...design.components
     .filter(item => item.type === 'JPanel').map(p => [p.name,p.name])]);
@@ -383,7 +395,7 @@ for (const kind of ['save','export']) $(kind).onclick = () => {
   if (design) host.postMessage({kind,design});
 };
 document.addEventListener('keydown', e => {
-  if (!design || drag) return;
+  if (!design || drag || $('composer')) return;
   const key = e.key.toLowerCase();
   const mod = e.ctrlKey || e.metaKey;
   if (mod && key === 's') {
@@ -412,6 +424,7 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('message', e => {
   const m = e.data;
+  if (m.kind==='load' || m.kind==='invalid') SwingComposer.close();
   if (m.kind === 'load') {
     design = validate(m.design);
     $('save').disabled = $('export').disabled = false;

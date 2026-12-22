@@ -26,6 +26,7 @@
     check(obj && typeof obj === 'object' && !Array.isArray(obj) &&
       Object.keys(obj).every(k => allowed.includes(k)), '設計中有不支援的欄位或結構');
   }
+  const logic=(typeof module!=='undefined'?require('./logic'):root.SwingLogic).create(identifier,actions);
   function validate(d) {
     fields(d, ['version','className','title','width','height','components','windowEvent']);
     check(d.windowEvent===undefined || typeof d.windowEvent==='boolean','視窗事件格式錯誤');
@@ -43,7 +44,7 @@
       check(c && typeof c.type === 'string' && Object.hasOwn(types, c.type), '無法辨識的 Swing 元件');
       const keys = ['type','name','x','y','w','h','parent'];
       keys.push('enabled','background','keyEvent');
-      keys.push('keyTyped');
+      keys.push('keyTyped','logic');
       const flags=['enabled','keyEvent','keyTyped'];
       if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) {
         keys.push('itemEvent');flags.push('itemEvent');
@@ -116,10 +117,11 @@
       number(c.y, 0, c.parent ? 2000 : d.height - c.h, 'Y（請確認元件未超出畫布）');
     }
     for (const c of d.components) check(c.parent === undefined || panels.has(c.parent), '容器必須是已存在的 JPanel');
+    for (const c of d.components) logic.programs(d,c);
     check(JSON.stringify(d).length <= 350000, '設計資料過大，請減少文字或項目');
     return d;
   }
-  const api = {types, actions, validate,
+  const api = {types, actions, validate, logic,
     blank: () => ({version:1, className:'MainForm', title:'我的視窗', width:600, height:360, components:[]}),
     encode: d => JSON.stringify(validate(d), null, 2) + '\n',
     decode: s => validate(JSON.parse(s.replace(/^\uFEFF/, '')))};

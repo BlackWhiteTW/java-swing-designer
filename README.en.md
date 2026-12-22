@@ -1,4 +1,4 @@
-# Swing Designer 1.2.0
+# Swing Designer 1.3.0
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,8 +8,8 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.2.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.2.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.3.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.3.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
 Both use the same extension ID, `local-swing.java-swing-designer`. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 
@@ -31,13 +31,34 @@ The CPU engine averages normalized word embeddings, matches known Chinese words 
 - Ctrl+D duplicates a control or empty panel. Arrow keys move by one pixel, Shift+arrows by ten. Delete removes a control, including any children of a deleted panel. Ctrl+Z / Ctrl+Y undo and redo.
 - Available controls are JLabel, JTextField, JPasswordField, JTextArea, JButton, JCheckBox, JRadioButton, JComboBox, JList, JTable and JPanel. Equal radio group names enforce exclusivity. Enter one item or column per line. Passwords have no initial value. Empty tables, lists and text areas get scroll panes.
 - Root controls are absolutely positioned. Assign one level of JPanel using the container property. GridLayout divides space evenly. Left-aligned FlowLayout wraps controls using their specified sizes. Children follow insertion order. BorderLayout and BoxLayout are examples only. No multi-selection alignment or distribution, JTabbedPane or reverse Java import.
-- Applicable controls provide ActionListener including Enter, ItemListener, KeyAdapter keyReleased / keyTyped, DocumentListener and a frame WindowAdapter. Key events require focus. Default button, alignment and text wrapping are available. Handlers contain TODOs.
+- Applicable controls provide ActionListener including Enter, ItemListener, KeyAdapter keyReleased / keyTyped, DocumentListener and a frame WindowAdapter. Key events require focus. Default button, alignment and text wrapping are available. Unconfigured handlers retain their TODO stubs.
 - Save and export Java. Files are created beside the design and never overwrite existing source. Finish layout before writing handlers. For subsequent exports use a new class name and merge changes manually.
 
 ```sh
 javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
+
+### Compose event logic (1.3.0)
+
+1. Select an event-capable control and click 組裝事件邏輯 near the top of Properties. The label changes to 編輯事件步驟 once a program exists.
+2. Choose KeyAdapter · keyReleased or ActionListener · actionPerformed where available. A text field can respond to Enter and a button to a click. JTextArea supports keyReleased. JLabel and JPanel have no composer entry.
+3. Pick a step and click 新增步驟. Loops and conditions have separate insertion rows, with a colored line marking the nested body. Move steps up or down, delete, undo or redo. The preview shows exactly the binding method exported for the selected event.
+4. Click 套用步驟 to enable configured events and return to the canvas, then save. Ctrl+S applies and saves from the editor. Cancel or Escape discards the draft. Canvas undo restores the entire previous program.
+5. Removing all steps and applying leaves the checked TODO stub. You can then uncheck the event. Renaming controls updates references. Reassign references before deleting a referenced control.
+
+| Step | Inputs and rules |
+|---|---|
+| Read text | Choose a JTextField, JTextArea or JLabel and a new String variable name. |
+| Declare an integer | Name an int and supply its initial value. It resets on every event. |
+| Iterate characters | Pick a declared String and name the char inside the loop. |
+| Check a character range | Choose an in-scope char and supply inclusive single-character bounds. |
+| Accumulate | Choose an int. Increment by one or add a digit's value inside a range restricted to 0 through 9 for that character. |
+| Display | Explicitly select an in-scope String or int and a destination text control. Place it after the loop to show the final result. |
+
+For example, to count uppercase letters, read text, declare a counter, iterate characters, increment by one inside an A–Z range, then display the counter outside the loop. Assemble each step yourself.
+
+An event supports 48 steps and five levels including the root. Nested loops are unavailable. Java UTF-16 char and int overflow rules apply. Keyboard events require focus and may miss mouse paste operations. Variables are available only after declaration within their scope. Avoid clashes with controls, classes and other variables. Resolve numbered errors before applying. The outer file schema remains v1. Use 1.3.0 or later for designs containing event programs.
 
 ## 2. Offline knowledge base
 
@@ -84,4 +105,4 @@ Coverage describes the tools and generic examples. Your instructor determines ex
 
 Use Node.js 18+ and JDK 17+. Run `npm test`, then `npm ci --ignore-scripts` and `npm run test:webview` for jsdom tests. Run `npm run build:editions`, then `vsce package --no-dependencies --skip-license` with distinct `--out` paths in dist/standard and dist/enhanced.
 
-Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The jsdom and VS Code API doubles cannot verify native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).
+Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The composer tests execute compiled Swing listeners headlessly. The jsdom and VS Code API doubles cannot verify native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).
