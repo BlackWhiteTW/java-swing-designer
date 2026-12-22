@@ -51,3 +51,6 @@
 - media/generator.js 的 preview 回傳 source 和 rows。每行記錄原始文字、區段、所屬元件和關聯元件，陣列從 0 起算，介面行號從 1 起算。generate 直接取同一結果的 source。media/preview.js 使用文字節點著色和呈現，不把設計文字當 HTML。
 - 仍以唯一的元件名引用。改名同步更新來源、目的與面板參照，提交時驗證，預覽資料隨設計重建，不寫入 JSON。滑鼠放開才提交拖曳。雙擊及屬性按鈕共用事件編輯器。
 - logic.version 仍為 1，新增 document、item 陣列搭配 documentEvent、itemEvent。快速連接只附加 read 和 show 步驟。模型驗證每個 DocumentListener 的寫入目標，以深度優先走訪阻擋循環。主機與 Webview 執行相同驗證。
+
+- v1 設計可選布林欄位 teachingComments，省略時預設開啟。關閉時只略過生成器和事件編譯器的教學註解，不對最終字串做取代。新增註解一併計入來源映射，切換時依區段種類與順序保留定位。
+- Java 編譯器會在解析註解前處理 Unicode 跳脫序列。教學註解只組合固定詞句、驗證過的識別字、型別和數值，不插入標題、元件文字、選項、群組名稱或字元範圍原文。

@@ -41,6 +41,21 @@
       return list;
     }
 
+    // Use only validated names and fixed phrases. Java resolves Unicode escapes
+    // even inside comments, so never include captions, items or raw range literals.
+    function trigger(c,event) {
+      const action=['JTextField','JPasswordField'].includes(c.type)?'按下 Enter':
+        c.type==='JComboBox'?'選取或確認選項':'啟動按鈕或選項';
+      const when={
+        keyTyped:'輸入字元時觸發 keyTyped，此時文字可能尚未更新',
+        keyReleased:'放開按鍵時觸發 keyReleased，包括不產生字元的按鍵',
+        action:action+' 時觸發 ActionListener 的 actionPerformed',
+        document:'文件內容或屬性變更時通知 DocumentListener，包含貼上與刪除',
+        item:'選取或取消選取時觸發 ItemListener 的 itemStateChanged'
+      };
+      return c.name+' '+when[event];
+    }
+
     function compile(design,owner,event,steps) {
       check(available(owner).includes(event),'元件不支援此事件');
       const components=new Map(design.components.map(c=>[c.name,c]));
@@ -64,6 +79,7 @@
         check(Array.isArray(items) && items.length>0,'區塊內至少需要一個步驟');
         check(path.length<5,'巢狀區塊最多五層');
         const write=s=>lines.push('    '.repeat(depth)+s);
+        const note=text=>{if (design.teachingComments!==false) write('// '+text);};
         function requireType(name,type) {
           check(scope.get(name)===type,'「'+(name||'未選擇')+'」需為已宣告且在此範圍內的 '+type);
         }
@@ -80,12 +96,14 @@
               case 'read':
                 reference(b.source);
                 declare(b.name,'String',scope);
+                note('讀取 '+b.source+' 的文字，存入 '+b.name);
                 write('String '+b.name+' = '+b.source+'.getText();');
                 break;
               case 'int':
                 check(Number.isInteger(b.initial) && b.initial>=-2147483648 && b.initial<=2147483647,
                   '初始值需為 32 位元整數');
                 declare(b.name,'int',scope);
+                note('每次執行到這裡，都將整數 '+b.name+' 初始化為 '+b.initial);
                 write('int '+b.name+' = '+b.initial+';');
                 break;
               case 'each': {
@@ -93,6 +111,7 @@
                 requireType(b.text,'String');
                 const inner=new Map(scope);
                 declare(b.name,'char',inner);
+                note('逐一走訪 '+b.text+' 的字元，當前字元存入 '+b.name);
                 write('for (char '+b.name+' : '+b.text+'.toCharArray()) {');
                 block(b.body,inner,depth+1,position,true,digits);
                 write('}');
@@ -104,6 +123,7 @@
                 check(b.from<=b.to,'字元起點不可大於終點');
                 const narrowed=new Set(digits);
                 if (b.from>='0' && b.to<='9') narrowed.add(b.char);
+                note('只有 '+b.char+' 落在指定字元範圍內（含兩端）才執行以下步驟');
                 write('if ('+b.char+' >= '+from+' && '+b.char+' <= '+to+') {');
                 block(b.body,new Map(scope),depth+1,position,inLoop,narrowed);
                 write('}');
@@ -112,10 +132,14 @@
               case 'add':
                 requireType(b.name,'int');
                 check(b.mode==='one'||b.mode==='digit','請選擇累加方式');
-                if (b.mode==='one') write(b.name+'++;');
+                if (b.mode==='one') {
+                  note('每次執行就將 '+b.name+' 加一');
+                  write(b.name+'++;');
+                }
                 else {
                   requireType(b.char,'char');
                   check(digits.has(b.char),'數字累加需在同一字元的 0 到 9 之內的範圍判斷中');
+                  note('將數字字元 '+b.char+' 減去字元 0，換算成數值後加到 '+b.name);
                   write(b.name+' += '+b.char+" - '0';");
                 }
                 break;
@@ -124,6 +148,7 @@
                 check(event!=='document' || target.name!==owner.name,'DocumentListener 不能回寫觸發中的文字元件');
                 const type=scope.get(b.value);
                 check(type==='int'||type==='String','請選用此範圍內已宣告的 String 或 int 變數');
+                note('將 '+b.value+(type==='int'?' 轉成字串後顯示在 ':' 以純文字顯示在 ')+b.target);
                 if (type==='String' && target.type==='JLabel')
                   write(b.target+'.putClientProperty("html.disable", java.lang.Boolean.TRUE);');
                 write(b.target+'.setText('+(type==='int'?'String.valueOf('+b.value+')':b.value)+');');
@@ -140,7 +165,9 @@
       block(steps,new Map(),key || event==='document'?4:3,[],false,new Set());
       const name=({keyReleased:'bindKey_',action:'bindAction_',document:'bindDocument_',item:'bindItem_'})[event]+owner.name;
       const params=Array.from(refs.values(),c=>c.type+(['JList','JComboBox'].includes(c.type)?'<String>':'')+' '+c.name);
-      const method=['    private static void '+name+'('+params.join(', ')+') {'];
+      const method=[];
+      if (design.teachingComments!==false) method.push('    // '+trigger(owner,event));
+      method.push('    private static void '+name+'('+params.join(', ')+') {');
       if (key) {
         method.push('        '+owner.name+'.addKeyListener(new java.awt.event.KeyAdapter() {',
           '            @Override public void keyReleased(java.awt.event.KeyEvent _event) {',
@@ -156,7 +183,7 @@
         method.push('        '+owner.name+'.'+listener+'(_event -> {',...lines,'        });');
       }
       method.push('    }');
-      return {owner:owner.name,refs:[...refs.keys()],method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
+      return {event,owner:owner.name,refs:[...refs.keys()],method:method.join('\n'),call:name+'('+[...refs.keys()].join(', ')+');'};
     }
 
     function programs(design,c) {
@@ -173,7 +200,7 @@
         } catch(e) {throw Error(c.name+' · '+events[key].title+'　'+e.message);}
       });
     }
-    return {available,compile,programs,events,rename,textTypes,walk};
+    return {available,compile,programs,events,rename,textTypes,walk,trigger};
   }
   if (typeof module!=='undefined') module.exports={create};
   else root.SwingLogic={create};

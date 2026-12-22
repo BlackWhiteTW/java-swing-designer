@@ -403,6 +403,8 @@ function properties(c) {
 function render(rebuild = true) {
   const c = current();
   if (!c) selected = '';
+  $('teaching-comments').disabled=false;
+  $('teaching-comments').checked=design.teachingComments!==false;
   $('undo').disabled = !undo.length;
   $('redo').disabled = !redo.length;
   $('title').textContent = design.title;
@@ -438,6 +440,11 @@ function render(rebuild = true) {
   status(c ? c.name + '　·　' + (c.parent ? '由面板排列':'拖動調整位置，右下角調整大小') :
     design.className + '.java　·　' + design.components.length + ' 個元件　·　匯出至設計檔所在資料夾');
 }
+$('teaching-comments').onchange=()=>change(()=>{
+  // Omission is the default, so switching back on preserves the original v1 schema.
+  if ($('teaching-comments').checked) delete design.teachingComments;
+  else design.teachingComments=false;
+},false);
 $('snap').onchange = () => design && render();
 $('title').onclick = () => select('');
 $('undo').onclick = () => restoreEdit(undo,redo);
@@ -489,7 +496,7 @@ window.addEventListener('message', e => {
     design = null;
     SwingPreview.reset();
     undo.length = redo.length = 0;
-    for (const id of ['save','export','undo','redo']) $(id).disabled = true;
+    for (const id of ['save','export','undo','redo','teaching-comments']) $(id).disabled = true;
     $('title').textContent = $('size').textContent = '';
     drag = null;
     for (const id of ['canvas','tree','properties']) $(id).replaceChildren();

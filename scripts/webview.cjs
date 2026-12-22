@@ -444,8 +444,11 @@ test('Access assistant → driver / database → exclusive save and classpath',a
   panel.dispose();
 });
 
-test('composer UI: nested events, validation, undo, rename, save, reopen and execute exported Java',async()=>{
+// Exercise each generated listener with both persisted teaching-comment settings.
+const testRoot=dir;
+for (const teaching of [true,false]) test('comments '+teaching+' · composer UI: nested events, validation, undo, rename, save, reopen and execute exported Java',async()=>{
   const {execFileSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(testRoot,'sum-'));
   const designFile=path.join(dir,'LogicForm.swing.json');
   api.window.showSaveDialog=async()=>uri(designFile);
   api.window.showOpenDialog=async()=>[uri(designFile)];
@@ -453,6 +456,8 @@ test('composer UI: nested events, validation, undo, rename, save, reopen and exe
   await command('new');
   await wait(()=>$('#prop-className'));
   fill('#prop-className','LogicForm');
+  assert($('#teaching-comments').checked);
+  if (!teaching) $('#teaching-comments').click();
   function widget(type,name) {
     $('#palette button[title="'+type+'"]').click();
     fill('#prop-name',name);
@@ -557,6 +562,10 @@ test('composer UI: nested events, validation, undo, rename, save, reopen and exe
   const source=path.join(dir,'LogicForm.java');
   const text=fs.readFileSync(source,'utf8');
   assert(text.includes(keyPreview) && text.includes(actionPreview));
+  for (const note of ['讀取 entry','逐一走訪 text','指定字元範圍','數字字元 ch','顯示在 result'])
+    assert.equal(keyPreview.includes(note),teaching,note);
+  assert.equal($('#teaching-comments').checked,teaching);
+  assert.equal(text.includes('// 主程式'),teaching);
   execFileSync('javac',['--release','8','-encoding','UTF-8','-d',dir,source,path.join(__dirname,'../test/LogicSmoke.java')]);
   const run=execFileSync('java',['-Djava.awt.headless=true','-cp',dir,'LogicSmoke'],{timeout:20000,encoding:'utf8'});
   assert.match(run,/PASS: keyReleased x9 and ActionListener x2/);
@@ -565,8 +574,10 @@ test('composer UI: nested events, validation, undo, rename, save, reopen and exe
   panel.dispose();
 });
 
-test('sidebar → split → double click → link → map, copy, edit, save/reopen and run Java',async()=>{
+for (const teaching of [true,false]) test('comments '+teaching+' · sidebar → split → double click → link → map, copy, edit, save/reopen and run Java',async()=>{
   const {execFileSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(testRoot,'link-'));
+  api.window.showTextDocument=async resource=>assert.equal(path.dirname(resource.fsPath),dir);
   const file=path.join(dir,'LinkForm.swing.json');
   api.window.showSaveDialog=async()=>uri(file);
   api.window.showOpenDialog=async()=>[uri(file)];
@@ -640,7 +651,27 @@ test('sidebar → split → double click → link → map, copy, edit, save/reop
   $('.JCheckBox').dispatchEvent(new win.MouseEvent('dblclick',{bubbles:true}));
   fill('#logic-event','item');
   step('connect').click();step('apply').click();
+  assert($('#teaching-comments').checked);
+  const annotated=code();
+  assert.match(annotated,/\/\/ 主程式/);
+  const eventIndex=Array.from($('#java-part').options).findIndex(option=>option.textContent.startsWith('事件'));
+  assert(eventIndex>=0);
+  $('#java-part').selectedIndex=eventIndex;
+  $('#java-part').dispatchEvent(new win.Event('change'));
+  $('#teaching-comments').click();
+  const plain=code();
+  assert(!plain.includes('// 主程式'));
+  assert.equal($('#java-part').selectedIndex,eventIndex);
+  assert($('.java-line.cursor[data-kind="event"]'));
+  $('#undo').click();
+  assert($('#teaching-comments').checked);
+  assert.equal(code(),annotated);
+  $('#redo').click();
+  assert(!$('#teaching-comments').checked);
+  assert.equal(code(),plain);
+  if (teaching) $('#teaching-comments').click();
   const displayed=code();
+  assert.equal(displayed.includes('// 主程式'),teaching);
   assert.equal(displayed.match(/addDocumentListener/g).length,1);
   assert.equal(displayed.match(/addItemListener/g).length,1);
   $('#save').click();
@@ -650,6 +681,13 @@ test('sidebar → split → double click → link → map, copy, edit, save/reop
   await wait(()=>$('.JTextField'));
   mode('code');
   assert.equal(code(),displayed);
+  assert.equal($('#teaching-comments').checked,teaching);
+  const row=$('.java-line[data-owner="entry"][data-kind="declare"]');
+  row.click();
+  assert.equal($('.widget.selected').dataset.name,'entry');
+  assert.equal(Number(row.dataset.line),displayed.split('\n').indexOf(row.textContent)+1);
+  assert($('.java-line.related[data-kind="event"]'));
+  assert.equal(row.textContent.trim().startsWith('//'),teaching);
   $('#copy-all').click();await wait(()=>clipboard===displayed);
   $('#export').click();
   await wait(()=>$('#status').textContent.includes('已匯出'));

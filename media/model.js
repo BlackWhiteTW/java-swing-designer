@@ -28,7 +28,8 @@
   }
   const logic=(typeof module!=='undefined'?require('./logic'):root.SwingLogic).create(identifier,actions);
   function validate(d) {
-    fields(d, ['version','className','title','width','height','components','windowEvent']);
+    fields(d, ['version','className','title','width','height','components','windowEvent','teachingComments']);
+    check(d.teachingComments===undefined || typeof d.teachingComments==='boolean','教學註解開關需為布林值');
     check(d.windowEvent===undefined || typeof d.windowEvent==='boolean','視窗事件格式錯誤');
     check(Array.isArray(d.components) && d.components.length<=150,'最多 150 個元件');
     check(d.components.filter(c=>c?.defaultButton).length<=1,'只能設定一個預設按鈕');

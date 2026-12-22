@@ -21,6 +21,34 @@ function constructor(c) {
     default: return 'new ' + c.type + '(' + quote(c.text) + ')';
   }
 }
+const purposes={
+  JLabel:'顯示提示或結果', JTextField:'顯示或輸入單行文字',
+  JTextArea:'顯示或輸入多行文字', JPasswordField:'遮蔽輸入的密碼字元',
+  JButton:'按下時觸發動作', JCheckBox:'切換勾選狀態',
+  JRadioButton:'在同一群組內擇一', JComboBox:'從下拉選單選取項目',
+  JList:'列出可選項目', JTable:'用列和欄顯示表格資料', JPanel:'容納並排列子元件'
+};
+
+// Never interpolate user-facing text, font names, items or group strings here.
+function setupHint(c) {
+  const hints=[];
+  if (c.parent) hints.push('交由 '+c.parent+' 排列');
+  else hints.push('以 setBounds 設定位置與大小');
+  if (['JTextArea','JTable','JList'].includes(c.type)) hints.push('外層加上捲動窗格');
+  if (c.type==='JPanel') hints.push(c.layout==='FlowLayout'?'由左至右排列，空間不足時換行':'將子元件排成 '+c.columns+' 欄等大格子');
+  if (c.type==='JRadioButton') hints.push('加入互斥的 ButtonGroup');
+  if (c.defaultButton) hints.push('設為視窗的預設按鈕');
+  if (c.wrap) hints.push('開啟自動換行');
+  if (c.enabled===false) hints.push('停用操作');
+  if (c.editable===false) hints.push('禁止直接編輯');
+  if (c.selected) hints.push('預先勾選');
+  if (c.selectedIndex!==undefined) hints.push(c.selectedIndex===-1?'清除選取':'選取索引 '+c.selectedIndex+'（從 0 起算）');
+  if (c.align) hints.push('調整文字對齊方式');
+  if (c.fontFamily || c.fontSize || c.bold!==undefined || c.italic!==undefined) hints.push('設定字型');
+  if (c.foreground || c.background) hints.push('設定顏色');
+  return c.name+' '+hints.join('，');
+}
+
 function preview(design) {
   const {components, className, title, width, height} = validate(design);
   // Zero-based source map. A binding can involve both the trigger and other controls.
@@ -36,15 +64,23 @@ function preview(design) {
     'public class ' + className + ' extends JFrame {',
     '    private static final long serialVersionUID = 1L;');
   const body = line => emit('        ' + line);
+  function note(text,depth=2) {
+    if (design.teachingComments!==false) emit('    '.repeat(depth)+'// '+text);
+  }
+  if (components.length) note('元件宣告與初始化。將元件存為欄位，方便在其他方法使用',1);
   for (const c of components) {
     section(c.name,'declare');
+    note(c.name+'（'+c.type+'）用來'+purposes[c.type],1);
     const type = ['JComboBox','JList'].includes(c.type) ? c.type+'<String>' : c.type;
     emit('    private final ' + type + ' ' + c.name + ' = ' + constructor(c) + ';');
   }
   section('','setup');
-  emit('', '    public ' + className + '() {');
+  emit('');
+  note('建構子。建立 '+className+' 視窗，設定標題與關閉行為',1);
+  emit('    public ' + className + '() {');
   body('super(' + quote(title) + ');');
   body('setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);');
+  note('視窗佈局。根面板採絕對定位，尺寸指視窗內的可用區域');
   body('JPanel _root = new JPanel(null);');
   body('setContentPane(_root);');
   body('_root.setPreferredSize(new Dimension(' + width + ', ' + height + '));');
@@ -53,6 +89,7 @@ function preview(design) {
   for (const c of components) {
     emit('');
     section(c.name,'setup');
+    note(setupHint(c));
     let view = c.name;
     if (['JTextArea','JTable','JList'].includes(c.type)) {
       view = '_scroll_' + c.name;
@@ -98,6 +135,12 @@ function preview(design) {
       body(view+'.setPreferredSize(new Dimension('+c.w+', '+c.h+'));');
     body((c.parent || '_root') + '.add(' + view + ');');
     section(c.name,'event');
+    const listeners=[];
+    if (c.itemEvent && !c.logic?.item) listeners.push('ItemListener');
+    if ((c.keyEvent && !c.logic?.keyReleased) || c.keyTyped) listeners.push('KeyAdapter');
+    if (c.documentEvent && !c.logic?.document) listeners.push('DocumentListener');
+    if (c.action && !c.logic?.action) listeners.push('ActionListener');
+    if (listeners.length) note('為 '+name+' 註冊 '+listeners.join('、')+'，將事件交給下方的方法處理');
     if (c.itemEvent && !c.logic?.item) body(name+'.addItemListener(this::onItem_'+name+');');
     bindings.push(...logic.programs(design,c));
     const keyStub=c.keyEvent && !c.logic?.keyReleased;
@@ -118,10 +161,12 @@ function preview(design) {
   emit('');
   for (const binding of bindings) {
     section(binding.owner,'event',binding.refs);
+    note('為 '+binding.owner+' 註冊 '+logic.events[binding.event].title+'，觸發時執行組裝步驟');
     body(binding.call);
   }
   section('','event');
   if (design.windowEvent) {
+    note('註冊 WindowAdapter，在使用者要求關閉視窗時觸發 windowClosing');
     body('addWindowListener(new java.awt.event.WindowAdapter() {');
     body('    @Override public void windowClosing(java.awt.event.WindowEvent event) {');
     body('        // TODO 視窗關閉前處理');
@@ -129,6 +174,7 @@ function preview(design) {
     body('});');
   }
   section('','setup');
+  note('依內容需要的大小調整視窗，再置於螢幕中央');
   body('pack();');
   body('setLocationRelativeTo(null);');
   emit('    }');
@@ -136,24 +182,29 @@ function preview(design) {
     section(binding.owner,'event',binding.refs);
     emit('',binding.method);
   }
-  for (const c of components.filter(c => c.action && !c.logic?.action)) {
+  function stub(c,event,signature,todo) {
     section(c.name,'event');
-    emit('', '    private void on_' + c.name + '(ActionEvent _event) {',
-      '        // TODO 在此撰寫 ' + c.name + ' 的事件處理', '    }');
+    emit('');
+    note(logic.trigger(c,event),1);
+    emit('    private void '+signature+' {','        // TODO '+todo,'    }');
+  }
+  for (const c of components.filter(c => c.action && !c.logic?.action)) {
+    stub(c,'action','on_'+c.name+'(ActionEvent _event)','在此撰寫 '+c.name+' 的事件處理');
   }
   for (const c of components) {
-    section(c.name,'event');
-    if (c.itemEvent && !c.logic?.item) emit('', '    private void onItem_'+c.name+'(java.awt.event.ItemEvent event) {',
-      '        // TODO 選項改變時處理', '    }');
-    if (c.keyTyped) emit('', '    private void onTyped_'+c.name+'(java.awt.event.KeyEvent event) {',
-      '        // TODO 輸入字元時處理', '    }');
-    if (c.keyEvent && !c.logic?.keyReleased) emit('', '    private void onKey_'+c.name+'(java.awt.event.KeyEvent event) {',
-      '        // TODO 放開按鍵時處理', '    }');
-    if (c.documentEvent && !c.logic?.document) emit('', '    private void onText_'+c.name+'(javax.swing.event.DocumentEvent event) {',
-      '        // TODO 文字變更時處理，勿在此修改同一份文件', '    }');
+    if (c.itemEvent && !c.logic?.item)
+      stub(c,'item','onItem_'+c.name+'(java.awt.event.ItemEvent event)','選項改變時處理');
+    if (c.keyTyped)
+      stub(c,'keyTyped','onTyped_'+c.name+'(java.awt.event.KeyEvent event)','輸入字元時處理');
+    if (c.keyEvent && !c.logic?.keyReleased)
+      stub(c,'keyReleased','onKey_'+c.name+'(java.awt.event.KeyEvent event)','放開按鍵時處理');
+    if (c.documentEvent && !c.logic?.document)
+      stub(c,'document','onText_'+c.name+'(javax.swing.event.DocumentEvent event)','文字變更時處理，勿在此修改同一份文件');
   }
   context=undefined;
-  emit('', '    public static void main(String[] args) {',
+  emit('');
+  note('主程式。透過 invokeLater 在 Swing 事件派送執行緒建立並顯示視窗',1);
+  emit('    public static void main(String[] args) {',
     '        SwingUtilities.invokeLater(() -> new ' + className + '().setVisible(true));',
     '    }', '}', '');
   return {rows,source:rows.map(row=>row.text).join('\n')};

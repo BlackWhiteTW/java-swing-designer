@@ -58,6 +58,12 @@ java MainForm
 - Select a control on the canvas or in the tree to highlight its declaration and initialization, settings and related events. Jump by line range and copy the section or the entire source. Click a mapped line or variable to select the corresponding control, or use the up/down keys and Enter in the preview.
 - The read-only preview shares its generator with export. Commit properties with Tab or click elsewhere. Dragging updates the preview on release. No reverse import from handwritten Java or overwriting existing files.
 
+### Java teaching comments
+
+**Java 教學註解** on the toolbar is enabled by default, including for older designs. The Java preview, event methods, copied code and exported file use the same setting. Turn it off to omit the extra Traditional Chinese `//` explanations while keeping TODOs and program behavior. Undo and redo work, and saving remembers your choice for this design.
+
+The notes identify the main method, constructor, control roles, layout, listener registration and composed steps. For example, `keyTyped` signals character input before the text is necessarily updated. `keyReleased` signals a released key even if it produced no character. Use DocumentListener to track changes such as mouse paste. Captions, titles and list items are never inserted into teaching comments.
+
 ### Compose event logic
 
 1. Double-click a supported control, press Enter with the selected control on the focused canvas or click 組裝事件邏輯 in Properties. The label changes to 編輯事件步驟 once a program exists.

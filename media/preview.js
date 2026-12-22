@@ -110,7 +110,9 @@
     const changed=next!==signature;
     const switched=owner!==selected;
     if (!force && !changed && !switched) return;
+    // Teaching comments shift line numbers. Preserve the selected logical section.
     const previous=ranges[parts.selectedIndex];
+    const ordinal=ranges.slice(0,parts.selectedIndex).filter(r=>r.kind===previous?.kind).length;
     if (changed) {
       result=SwingJava.preview(design);
       signature=next;
@@ -143,7 +145,7 @@
     for (const r of ranges) node('option',parts,titles[r.kind]+' · L'+(r.start+1)+(r.start===r.end?'':'–'+(r.end+1)));
     $('copy-all').disabled=false;
     parts.disabled=$('copy-part').disabled=!ranges.length;
-    const part=!switched && previous && ranges.find(r=>r.kind===previous.kind && r.start===previous.start);
+    const part=!switched && previous && ranges.filter(r=>r.kind===previous.kind)[ordinal];
     if (!reverse) locate((part||ranges[0])?.start||0);
   }
   function mode(value) {

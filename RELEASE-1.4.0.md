@@ -1,4 +1,4 @@
-# Java Swing Designer 1.4.0｜從畫布找到 Java，雙擊元件接上事件
+# Java Swing Designer 1.4.0｜雙擊元件接上事件，搭配繁中 Java 教學註解
 
 ## 讓文字欄控制標籤
 
@@ -6,6 +6,12 @@
 2. 雙擊文字欄，選 **KeyAdapter · keyReleased**。要讓滑鼠貼上也觸發更新，可改選 **DocumentListener**。
 3. 在「快速連接文字」選擇讀取文字欄、更新標籤，按「加入讀取與更新」再按「套用步驟」。
 4. 儲存並匯出 Java，編譯執行後試著輸入、修改及清空文字。事件只在執行生成的 Java 時生效。
+
+## 如何看懂生成的 Java
+
+工具列「Java 教學註解」預設開啟。主程式、建構子、元件用途、佈局、監聽器及組裝步驟前會出現繁中 `//` 說明。例如 `keyTyped` 代表輸入字元，當下文字可能還沒更新。即使按鍵沒有產生字元，放開時也可能觸發 `keyReleased`。
+
+取消勾選即可同步更新預覽、複製內容和匯出結果，保留 TODO 與原有邏輯。可復原、重做，並隨設計檔儲存。舊檔預設開啟。
 
 ## 這次更新
 
@@ -22,6 +28,6 @@
 
 ## 驗證與限制
 
-以官方 VS Code CLI 隔離安裝，從安裝內容模擬側欄、設計、事件、儲存、重開與匯出。另以無頭 Chromium 和模擬主機操作 Webview。生成結果使用 JDK 21 的 `--release 8` 編譯，實際執行無頭 Swing 事件。未實測 Windows 原生 VS Code 桌面、系統剪貼簿或實體 Access 資料庫。
+以官方 VS Code CLI 隔離安裝，從安裝內容模擬側欄、設計、事件、儲存、重開與匯出。另以無頭 Chromium 和模擬主機操作 Webview。開啟及關閉教學註解的生成結果均使用 JDK 21 的 `--release 8` 編譯，實際執行無頭 Swing 事件。未實測 Windows 原生 VS Code 桌面、系統剪貼簿或實體 Access 資料庫。
 
 [繁體中文說明](https://github.com/BlackWhiteTW/java-swing-designer/blob/main/README.md) · [English](https://github.com/BlackWhiteTW/java-swing-designer/blob/main/README.en.md)

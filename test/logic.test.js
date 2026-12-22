@@ -116,3 +116,35 @@ test('renaming references, duplicate controls, escaped char literals, string out
   fs.writeFileSync(file,source);
   execFileSync('javac',['--release','8','-encoding','UTF-8',file]);
 });
+
+test('teaching comments default on for legacy designs and preserve TODOs and Java exactly when toggled',t=>{
+  const d=design();
+  d.windowEvent=true;
+  d.components[0].keyTyped=true;
+  const payload='private void injected() {}';
+  const hostile='// "\\u000a '+payload+'\n\r\\u000d';
+  d.title=hostile;
+  d.components[1].text=hostile;
+  d.components.push({type:'JTextField',name:'textField1',x:0,y:0,w:120,h:30,
+    keyTyped:true,keyEvent:true,action:true,documentEvent:true});
+  d.components.push({type:'JRadioButton',group:hostile,name:'radio',x:0,y:0,w:120,h:30,itemEvent:true});
+  const annotated=generate(decode(encode(d)));
+  assert.equal(generate({...d,teachingComments:true}),annotated);
+  const plain=generate(decode(encode({...d,teachingComments:false})));
+  const comments=annotated.split('\n').filter(line=>line.trimStart().startsWith('//')).join('\n');
+  assert(!comments.includes(payload) && !comments.includes('\\'));
+  assert.match(annotated,/\/\/ 主程式[^\n]*\n    public static void main/);
+  assert.match(annotated,/\/\/ textField1 輸入字元時觸發 keyTyped[^\n]*\n    private void onTyped_textField1/);
+  assert.match(annotated,/\/\/ textField1 放開按鍵時觸發 keyReleased[^\n]*\n    private void onKey_textField1/);
+  for (const phrase of ['元件宣告','建構子','視窗佈局','註冊','WindowAdapter','按下 Enter',
+                         '讀取 entry','逐一走訪','指定字元範圍','數字字元 ch','顯示在 result'])
+    assert(comments.includes(phrase),phrase);
+  assert.equal(annotated.split('\n').filter(line=>!/^ *\/\/ (?!TODO)/.test(line)).join('\n'),plain);
+  assert.match(plain,/\/\/ TODO 輸入字元/);
+  for (const value of [1,null,{},'false']) assert.throws(()=>generate({...d,teachingComments:value}),/布林值/);
+  for (const source of [annotated,plain]) {
+    const dir=temp(t),file=path.join(dir,'LogicForm.java');
+    fs.writeFileSync(file,source);
+    execFileSync('javac',['--release','8','-encoding','UTF-8','-d',dir,file]);
+  }
+});

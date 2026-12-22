@@ -19,7 +19,9 @@ test('source rows cover all control types, literals and multi-line TODOs without
   assert.deepEqual(rows.map(r=>r.text),source.split('\n'));
   for (const c of d.components) {
     const owned=rows.filter(row=>row.refs?.includes(c.name));
-    assert.equal(owned.filter(r=>r.kind==='declare').length,1);
+    const declarations=owned.filter(r=>r.kind==='declare');
+    assert.equal(declarations.filter(r=>r.text.includes('private final')).length,1);
+    assert(declarations.some(r=>r.text.includes('// '+c.name+'（'+c.type+'）')));
     assert(owned.some(r=>r.kind==='setup' && r.text.includes('setBounds')));
     assert(owned.some(r=>r.kind==='event' && r.text.includes('TODO')));
   }
