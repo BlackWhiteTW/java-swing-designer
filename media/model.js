@@ -28,7 +28,7 @@
   }
   const logic=(typeof module!=='undefined'?require('./logic'):root.SwingLogic).create(identifier,actions);
   function validate(d) {
-    fields(d, ['version','className','title','width','height','components','windowEvent','teachingComments','state','database','methods']);
+    fields(d, ['version','className','title','width','height','components','windowEvent','teachingComments','state','database','methods','links']);
     check(d.teachingComments===undefined || typeof d.teachingComments==='boolean','教學註解開關需為布林值');
     check(d.windowEvent===undefined || typeof d.windowEvent==='boolean','視窗事件格式錯誤');
     check(Array.isArray(d.components) && d.components.length<=150,'最多 150 個元件');
@@ -49,7 +49,7 @@
       keys.push('keyTyped','logic','closing');
       const flags=['closing','enabled','keyEvent','keyTyped'];
       if (['JCheckBox','JRadioButton','JComboBox'].includes(c.type)) {
-        keys.push('itemEvent');flags.push('itemEvent');
+        keys.push('itemEvent','itemFilter');check(c.itemFilter===undefined||['both','selected','deselected'].includes(c.itemFilter),'無效的 Item 篩選');flags.push('itemEvent');
       }
       if (c.type==='JTextArea') {keys.push('wrap');flags.push('wrap');}
       if (c.type==='JButton') {keys.push('defaultButton');flags.push('defaultButton');}
@@ -128,6 +128,7 @@
       }
     }
     if(d.database!==undefined)logic.blocks.database(d.database);
+    (typeof module!=='undefined'?require('./links'):root.SwingLinks).validate(d,identifier);
     if(d.state!==undefined)check(Array.isArray(d.state),'狀態應為清單');
     logic.blocks.globals(d,identifier);logic.blocks.methods(d,identifier);
     check(d.components.filter(c=>c.logic?.closing).length<=1,'只需選一個元件組裝視窗關閉事件');
@@ -139,6 +140,11 @@
       if (!programs.get(name) || checked.has(name)) return;
       check(!pending.has(name),'DocumentListener 循環回寫「'+name+'」，請改用其他目的元件');
       pending.add(name);
+      for(const rule of d.links||[]) if(rule.sources.some(s=>s.id===name&&s.event==='document')){
+        for(let next=rule;next;next=d.links.find(x=>x.name===next.after)){
+          if(!['enabled','visible'].includes(next.kind))for(const t of next.targets)follow(t);
+        }
+      }
       logic.walk(programs.get(name),step=>{if (step.op==='show') follow(step.target);
         if (step.op==='output') follow(step.text);
         if (step.op==='append') follow(step.area);

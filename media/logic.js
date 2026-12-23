@@ -219,7 +219,10 @@
         method.push('        });');
       } else {
         const listener=event==='item'?'addItemListener':'addActionListener';
-        method.push('        '+owner.name+'.'+listener+'(_event -> {',...lines,'        });');
+        method.push('        '+owner.name+'.'+listener+'(_event -> {');
+        if(event==='item'&&owner.itemFilter&&owner.itemFilter!=='both')
+          method.push('            if (_event.getStateChange() != java.awt.event.ItemEvent.'+owner.itemFilter.toUpperCase()+') return;');
+        method.push(...lines,'        });');
       }
       method.push('    }');
       return {event,owner:owner.name,refs:[...refs.keys()],positions,offset:method.indexOf(lines[0]),method:method.join('\n'),call:name+'('+args.join(', ')+');'};

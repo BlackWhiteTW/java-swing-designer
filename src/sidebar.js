@@ -12,8 +12,8 @@ function register(vscode, edition) {
 
   // Selection belongs to each designer Webview. Never guess which form to edit.
   const events = item('事件與程式邏輯', 'lightbulb',
-    '在設計器選取支援事件的元件，按右側「組裝事件邏輯」或「編輯事件步驟」。');
-  events.description = '先選取元件';
+    '在設計器選取支援事件的元件，按右側「連動／用 Java 編寫」、「組裝事件邏輯」或「編輯事件步驟」。');
+  events.description = '先選取元件 → 連動／Java';
   const rows = [
     item('建立 Swing 設計', 'new-file', '選擇新設計檔的儲存位置', 'new'),
     item('開啟 .swing.json', 'folder-opened', '開啟本機 Swing 設計檔', 'open'),

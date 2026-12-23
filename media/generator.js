@@ -153,7 +153,7 @@ function preview(design) {
     if (c.documentEvent && !c.logic?.document) listeners.push('DocumentListener');
     if (c.action && !c.logic?.action) listeners.push('ActionListener');
     if (listeners.length) note('為 '+name+' 註冊 '+listeners.join('、')+'，將事件交給下方的方法處理');
-    if (c.itemEvent && !c.logic?.item) body(name+'.addItemListener(this::onItem_'+name+');');
+    if (c.itemEvent && !c.logic?.item) body(name+'.addItemListener('+(c.itemFilter&&c.itemFilter!=='both'?'_event -> { if (_event.getStateChange() == java.awt.event.ItemEvent.'+c.itemFilter.toUpperCase()+') onItem_'+name+'(_event); }':'this::onItem_'+name)+');');
     bindings.push(...logic.programs(design,c));
     const keyStub=c.keyEvent && !c.logic?.keyReleased;
     if (keyStub || (c.keyTyped && !c.logic?.keyTyped)) {
@@ -187,6 +187,7 @@ function preview(design) {
   }
   section('','setup');
   note('依內容需要的大小調整視窗，再置於螢幕中央');
+  if(design.links?.length)body('new _Links('+components.map(c=>c.name).join(', ')+');');
   body('pack();');
   body('setLocationRelativeTo(null);');
   emit('    }');
@@ -195,6 +196,12 @@ function preview(design) {
     emit('',binding.method);
     const start=rows.length-binding.method.split('\n').length+binding.offset;
     binding.positions.forEach((step,i)=>{if(step)Object.assign(rows[start+i],{step,event:binding.event})});
+  }
+  if(design.links?.length){
+    const links=typeof module!=='undefined'?require('./links'):root.SwingLinks;
+    const refs=design.links.flatMap(r=>[...r.sources.map(s=>s.id),...r.targets,...r.args,r.value]);
+    section(refs[0],'event',refs);
+    emit('',links.code(design,quote));
   }
   function stub(c,event,signature,todo) {
     section(c.name,'event');
@@ -223,7 +230,7 @@ function preview(design) {
     '    }', '}', '');
   return {rows,source:rows.map(row=>row.text).join('\n')};
 }
-const api={preview,generate:design=>preview(design).source};
+const api={preview,quote,generate:design=>preview(design).source};
 if (typeof module!=='undefined') module.exports=api;
 else root.SwingJava=api;
 })(globalThis);

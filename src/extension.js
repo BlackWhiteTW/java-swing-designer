@@ -7,6 +7,26 @@ const model = require('../media/model');
 const {reviewed} = require('./export');
 const editor = 'swingDesigner.editor';
 
+async function companion(dir,d){
+  const cls=d.className+'Controller',file=path.join(dir,cls+'.java');
+  const source=[
+    'import javax.swing.*;', 'import java.util.List;', '',
+    '// 此檔只建立一次。所有連動共用同一物件，可加入欄位及方法。',
+    'public class '+cls+' {',
+    '    // action 是連動名。初始化與下一層呼叫的 event 為 null，其他為對應的 Swing 事件。',
+    '    public void handle(String action, '+d.className+'._Links ui, Object event) throws Exception {',
+    ...d.components.map(c=>'        // '+c.type+' ui.'+c.name),
+    ...d.links.filter(r=>r.kind==='java').map(r=>'        if ("'+r.name+'".equals(action)) {\n            // TODO 在此加入 Java 邏輯\n        }'),
+    '    }','}',''
+  ].join('\n');
+  try{await fs.writeFile(file,source,{flag:'wx'})}
+  catch(e){
+    if(e.code!=='EEXIST')throw e;
+    const s=await fs.lstat(file);
+    if(!s.isFile()||s.size>4*1024*1024)throw Error('請確認 Controller 是普通 Java 檔且不超過 4 MB');
+  }
+  return file;
+}
 function local(uri) {
   if (uri.scheme !== 'file' || uri.authority || !uri.fsPath.endsWith('.swing.json')) {
     throw new Error('請選擇本機的 .swing.json 設計檔');
@@ -113,7 +133,7 @@ async function resolve(document, panel, media) {
       await vscode.env.clipboard.writeText(message.text);
       return post({kind:'status',text:'已複製 Java 程式碼'});
     }
-    if (!['edit','save','export','run'].includes(kind)) return;
+    if (!['edit','save','export','run','controller'].includes(kind)) return;
     const current = model.encode(read());
     if (current !== model.encode(kind === 'edit' ? message.before : design)) {
       throw new Error('文件已變更，已重新讀取最新內容。');
@@ -132,13 +152,22 @@ async function resolve(document, panel, media) {
     if (document.isDirty && !await document.save()) throw new Error('設計未儲存，已停止操作');
     if (model.encode(read()) !== current) throw new Error('文件已變更，請重試');
     if (kind === 'save') return post({kind:'status', text:'已儲存 ' + path.basename(file)});
+    const manual=design.database?.mode!=='only'&&design.links?.some(r=>r.kind==='java');
+    if(kind==='controller'){
+      if(!manual)throw Error('請先選擇用 Java 編寫，並啟用介面模式');
+      const helper=await companion(path.dirname(file),design);
+      const line=(await fs.readFile(helper,'utf8')).split(/\r?\n/).findIndex(s=>/\bvoid\s+handle\s*\(/.test(s));
+      return vscode.window.showTextDocument(vscode.Uri.file(helper),{preview:false,...(line<0?{}:{selection:new vscode.Range(line,0,line,0)})});
+    }
     if(kind==='run'){
+      if(manual)throw Error('含手寫 Controller，請匯出後自行編譯並執行兩個 Java 檔。');
       const dir=await require('./runner').start(vscode,design);
       if(dir)post({kind:'status',text:'測試目錄（結束後可刪除） '+dir});
       return
     }
     const target=await reviewed(vscode,path.dirname(file),design);
     if(!target)return;
+    if(manual)await companion(path.dirname(target),design);
     post({kind:'status', text:'已匯出 ' + path.basename(target)});
     await vscode.window.showTextDocument(vscode.Uri.file(target), {preview:false});
   }

@@ -8,7 +8,7 @@ const shared=[
   'src/runner.js','src/RunDesign.java','src/sidebar.js','media/swing-designer.svg',
   'src/extension.js','src/generator.js','src/export.js','src/reference.js','src/reference.json',
   'src/access.js','src/AccessInfo.java','src/library.js','src/searchPanel.js',
-  'media/generator.js','media/preview.js','media/preview.css',
+  'media/links.js','media/linkui.js','media/generator.js','media/preview.js','media/preview.css',
   'media/tasks.js','media/api.js','media/knowledge.js','media/trace.js','media/blocks.js','media/project.js','media/app.js','media/logic.js','media/composer.js','media/composer.css','media/model.js','media/style.css','media/index.html',
   'media/reference.js','media/reference.css','media/reference.html',
   'media/access.js','media/access.html','media/library.html','media/library.js','media/library.css',

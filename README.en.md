@@ -1,4 +1,4 @@
-# Swing Designer 1.5.2
+# Swing Designer 1.6.0
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,8 +8,8 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.5.2.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.5.2.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.6.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.6.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
 Standard uses `BlackWhiteTW.java-swing-designer-standard`; Enhanced uses `BlackWhiteTW.java-swing-designer-enhanced`. They have separate Marketplace listings but share commands and editor IDs; install or enable only one. Migration from the old ID is manual. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 
@@ -46,6 +46,31 @@ The CPU engine averages normalized word embeddings, matches known Chinese words 
 javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
+
+### Link components
+
+1. Create a design from the Activity Bar. Add two combo boxes and a label. Set the parent choices to A and B on separate lines. Double-click the child and select 連動／用 Java 編寫, also available in Properties.
+2. Keep Item SELECTED. Choose 顯示來源文字／選取值, check the label and apply. Remember the name, e.g. link1.
+3. On the parent, choose 替換下拉選項. Read the parent, enter A=red,blue and B=green,yellow on separate lines and check the child. For a fixed list enter one item per line without equals signs. Choose link1 as the next method and enable initialization only for the parent. Preview Java and apply. Reopen the dialog and select an existing rule to edit or remove it.
+4. For Access, use both in Project and define a named query with a relative filename, columns and conditions. Select 命名查詢, choose each parameter source and check result targets. Include % in LIKE values as needed. Tables use every column, combo boxes and text areas use column one of each row, labels and fields use the first cell. Empty results clear the targets. Add a button or Enter as a shared trigger. Use a database copy.
+5. For group reset, select any radio button in that group. Use both Item transitions on a checkbox to toggle enabled or visible. Document changes include paste. Avoid writing to the notifying document.
+
+Combo links default to SELECTED and skip null and index -1. Action may repeat for the same choice. Old Item handlers still receive both transitions unless explicitly filtered in Properties. While a new link runs, other new links ignore automatic callbacks. Choose a next method for cascading updates. Legacy listeners run separately. Avoid duplicate bindings. Queries run on the Swing event thread. Use SwingWorker for slow operations.
+
+### Continue in Java
+
+Choose 用 Java 編寫 and 套用並跳到 Java 函式, then export the form. In MainFormController.java, branch on the rule name in handle using action. Use ui.fieldName for components. The event argument is null for initialization and explicit cascades. Share the same handler across triggers. Given your own List<String> values, use `ui.combo.setModel(new DefaultComboBoxModel<>(values.toArray(new String[0])));` with the actual field name.
+
+The controller is created only if missing. Update references and branches yourself when changing names, fields or rules. Copy your controller when moving folders. A new folder receives a new template. The generated form still uses whole-file diff and confirmed replacement with backup. Isolated execution is disabled for handwritten controllers. Compile both files in a trusted directory. On Windows with Access use the following commands.
+
+```cmd
+javac -encoding UTF-8 -cp ".;driver\*" MainForm.java MainFormController.java
+java -Djava.io.tmpdir=. -cp ".;driver\*" MainForm
+```
+
+### Look up a task
+
+Java 離線速查 opens on 我要做什麼. Try descending, file to label or JDBC table. The 28 Chinese cards include signatures, imports, Java 8 methods, pitfalls and sources. Insert methods inside the class outside existing methods, confirm insertion and add imports separately. Switch to 函式／類別與語法 for overloads or 常見錯誤 for pitfalls.
 
 ### Connect a text field to a label
 
@@ -110,7 +135,7 @@ An event supports 48 steps and five levels including the root. The legacy charac
 
 Search adds BM25 ranking, prefixes, CamelCase, dotted names, CJK bigrams and trigrams, manual aliases, highlights and copying. Filter by filename, extension, presence of Chinese or English, topic, control or event. Text filters use literal passage content. Refresh reuses unchanged passages.
 
-In **Java 離線速查**, select API 與語法 for 312 Java 8 overloads and constructors plus 19 language and database topics. Try 文字改變, 四捨五入 or `ArrayList.remove`. Compare parameters, return values, invocation type, declared exceptions, imports and tips. Entries name the declaring class. Generic return types follow the example. Copy API examples and adapt imports, exception handling and resource cleanup to the calling context.
+In **Java 離線速查**, select 函式／類別與語法 for 312 Java 8 overloads and constructors plus 19 language and database topics. Try 文字改變, 四捨五入 or `ArrayList.remove`. Compare parameters, return values, invocation type, declared exceptions, imports and tips. Entries name the declaring class. Generic return types follow the example. Copy API examples and adapt imports, exception handling and resource cleanup to the calling context.
 
 Select a control and open Java 8 API or expand 依元件、事件與變數查 API in the composer. Typing searches all types. Filter again by type if needed. Use 附加 where a corresponding block exists, such as setText on a button. Fill the slots and review the preview.
 
@@ -159,4 +184,4 @@ Use Node.js 18+ and JDK 17+. Run `npm test`, then `npm ci --ignore-scripts` and 
 
 Tests cover Java 8 compilation, legacy forms, appearance and events, offline lookup, model fallback and the Access assistant. Run `node scripts/webview.cjs <installed extension directory>` to test installed files. The composer tests execute compiled Swing listeners headlessly. The jsdom and VS Code API doubles test sidebar registration and all five actions. They cannot verify Activity Bar rendering across themes, native drag-and-drop, clipboard behavior or Swing appearance. Set `SWING_SMOKE=1` with a desktop for additional Swing checks. See [architecture notes in Chinese](ARCHITECTURE.md).
 
-Set TEST_DRIVER to a directory with five trusted test JARs to run 41 synthetic blank-form scenarios, schema lookup and standalone JDBC. With Python Playwright installed and CHROMIUM pointing to a local executable, run python3 scripts/chromium.py <installed directory>. Native Windows, JDK 8 and entry-level hardware have not been tested. Synthetic cases check key behaviors only. Back up older designs. New features require 1.5.0.
+Set TEST_DRIVER to a directory with five trusted test JARs to run 41 synthetic blank-form scenarios, schema lookup and standalone JDBC. With Python Playwright installed and CHROMIUM pointing to a local executable, run python3 scripts/chromium.py <installed directory>. Native Windows, JDK 8 and entry-level hardware have not been tested. Synthetic cases check key behaviors only. Back up older designs. New links require 1.6.0.

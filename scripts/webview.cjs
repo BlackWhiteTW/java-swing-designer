@@ -260,6 +260,7 @@ test('commit on blur while dragging, resize, invalid JSON recovery and queued ex
 });
 
 test('offline reference: filters, copy, insert and guard rails',async()=>{
+  if(!sidebar)await activate();
   let active, visibility;
   const inserted=[];
   const ui=api.window;
@@ -277,6 +278,11 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   for(const [q,id] of ["ArrayList怎麼排序","ArrayList由大到小排序","依姓名排序","讀取檔案文字到 label","檔案逐行讀進 ArrayList<String>","檔案文字讀成 String","從資料庫把資料加進下拉選單","選擇變更連動","查詢結果放入 JTable","重設選項","資料庫查詢無結果"].map((q,i)=>[q,[0,1,2,7,8,9,16,20,17,22,18][i]])){
     fill('#search',q,'input');assert.equal($('#results button').dataset.id,'task'+id,q);
   }
+  const warn=ui.showWarningMessage;let accept=false;
+  ui.showWarningMessage=async(_,o)=>{assert(o.modal&&o.detail.includes($('#code').textContent));return accept?'插入':undefined};
+  $('#insert').click();await wait(()=>$('#status').textContent.includes('已取消'));assert.equal(inserted.length,0);
+  accept=true;$('#insert').click();await wait(()=>inserted.length===1);assert.equal(inserted.pop(),$('#code').textContent);ui.showWarningMessage=warn;
+  $('#clear').click();fill('#collection','errors');fill('#search','NoSuchFileException','input');assert.equal($('#results button').dataset.id,'task13');
   $('#clear').click();fill('#collection','examples');
   assert.equal(count(),40);
   assert.equal($('#category').options.length,8);
@@ -1218,4 +1224,83 @@ if(process.env.TEST_DRIVER)test('typed queries, joins, empty refresh, file model
  execFileSync('java',['-Djava.awt.headless=true','-cp',cp,'VariantSmoke'],{cwd,stdio:'inherit',timeout:60000});
  const res=execFileSync('java',['-cp',cp,'Only','@query1','A%','2'],{cwd,encoding:'utf8'});
  assert.match(res,/Amber/);assert(!res.includes('Blue'))
+});
+
+if(process.env.TEST_DRIVER)test('1.6 sidebar → component links, controller, review twice, EDT + Access',async()=>{
+ if(!sidebar)await activate();
+ errors.length=0;
+ const cwd=fs.mkdtempSync(path.join(dir,'連動 ')),f=path.join(cwd,'Bound.swing.json'),helper=path.join(cwd,'BoundController.java');
+ const all=s=>[...win.document.querySelectorAll(s)];
+ const opened=[];
+ api.window.showSaveDialog=async()=>uri(f);api.window.showOpenDialog=async()=>[uri(f)];
+ api.window.showTextDocument=async(u,o)=>opened.push([u.fsPath,o]);
+ await clickTool('建立 Swing 設計');await wait(()=>$('#prop-className'));assert.equal($('#canvas').children.length,0);
+ fill('#prop-className','Bound');
+ $('#project').click();
+ const set=(k,v)=>fill('#settings [data-key='+k+']',v);
+ set('mode','both');set('file','資料 file.accdb');set('table','Stock');set('columns','Title,Qty');set('filter','Category');set('order','Title');
+ const press=t=>all('#settings button').find(b=>b.textContent.includes(t)).click();
+ press('新增命名查詢');press('＋ 條件');
+ for(const [k,v] of Object.entries({column:'Qty',operator:'>=',type:'int'}))fill('.filter-row + .filter-row [data-key='+k+']',v);
+ assert(!$('#settings .primary').disabled);$('#settings .primary').click();
+ for(const [t,list] of Object.entries({JComboBox:'parent child kind names',JTextField:'minimum value',JLabel:'label first extra',JTextArea:'log',JButton:'go reset',JCheckBox:'active',JRadioButton:'one two',JTable:'grid'})){
+   for(const n of list.split(' ')){
+     $('#palette [title="'+t+'"]').click();fill('#prop-name',n);
+     if(n==='parent'||n==='kind')fill('#prop-items',n==='parent'?'A\nB':'F\nM');
+     if(n==='minimum')fill('#prop-text','1');
+   }
+ }
+ const select=n=>all('#tree button').find(b=>b.textContent.trim()===n).click();
+ function link(n,k,targets,setup=()=>{},double=false){
+   select(n);
+   if(double){
+     $('.JComboBox').dispatchEvent(new win.MouseEvent('dblclick',{bubbles:true}));
+     $('#composer [data-action=links]').click();
+   }else $('#link').click();
+   assert.equal($('#link-source0').value,n);fill('#link-kind',k);
+   setup();for(const t of targets) $('[data-link-target="'+t+'"]').click();
+   assert(!$('#link-save').disabled,$('#links p').textContent);
+   assert.match($('#links pre').textContent,/refresh_link/);
+   $(k==='java'?'#link-open':'#link-save').click();assert(!$('#links'));
+ }
+ link('child','text',['label','value']);
+ link('parent','options',['child'],()=>{
+   fill('#link-options','A=a\nB=b,c','input');fill('#link-after','link1');$('#link-init').click()
+ },true);
+ link('kind','query',['names','first','grid','log'],()=>{
+   fill('#link-arg0','kind');fill('#link-arg1','minimum');$('#link-init').click();
+   $('#link-add').click();fill('#link-source1','go')
+ });
+ link('reset','group',['one']);
+ link('reset','clear',['label','child']);
+ link('child','index',['extra']);
+ link('active','visible',['log'],()=>fill('#link-flag','checked'));
+ link('minimum','table',['grid'],()=>fill('#link-event0','action'));
+ link('active','enabled',['value'],()=>fill('#link-flag','checked'));
+ link('value','text',['extra']);
+ link('reset','java',[],()=>{$('#link-add').click();fill('#link-source1','minimum');fill('#link-event1','action')});
+ await wait(()=>opened.length||errors.length);assert.deepEqual(errors,[]);assert.equal(opened[0][0],helper);assert(opened[0][1].selection);
+ const body=fs.readFileSync(helper,'utf8').replace('public void handle','private int count;\n    public void handle').replace('// TODO 在此加入 Java 邏輯','ui.go.setText("manual" + (++count));');
+ assert(body.includes('manual'));fs.writeFileSync(helper,body);
+ await wait(()=>fs.existsSync(f));panel.dispose();
+ await clickTool('開啟 .swing.json');await wait(()=>$('.JButton'));
+ let diffs=0;const exec=api.commands.executeCommand;
+ api.commands.executeCommand=async(cmd,...a)=>{if(cmd==='vscode.diff'){diffs++;return}return exec(cmd,...a)};
+ api.Uri.parse=uri;api.workspace.textDocuments=[];
+ api.workspace.registerTextDocumentContentProvider=()=>({dispose(){}});
+ api.window.showWarningMessage=async()=> '備份後更新';
+ api.window.showInformationMessage=async()=>{};
+ for(let i=0;i<3;i++){
+   select('label');fill('#prop-w',String(140+i));$('button[data-mode=split]').click();
+   clipboard=undefined;$('#copy-all').click();await wait(()=>clipboard);
+   $('#export').click();await wait(()=>opened.length===i+2||errors.length);
+   assert.deepEqual(errors,[]);assert.equal(fs.readFileSync(path.join(cwd,'Bound.java'),'utf8'),clipboard);
+   assert(fs.readFileSync(helper).equals(Buffer.from(body)));
+ }
+ assert.equal(diffs,2);assert.equal(fs.readdirSync(cwd).filter(n=>n.includes('.backup-')).length,2);
+ panel.dispose();api.commands.executeCommand=exec;
+ const cp='.'+path.delimiter+path.resolve(process.env.TEST_DRIVER)+'/*';
+ const {execFileSync}=require('node:child_process');
+ execFileSync('javac',['--release','8','-encoding','UTF-8','-cp',cp,'-d','.','Bound.java','BoundController.java',path.resolve(__dirname,'../test/BoundSmoke.java')],{cwd,stdio:'inherit'});
+ execFileSync('java',['-Djava.awt.headless=true','-cp',cp,'BoundSmoke'],{cwd,stdio:'inherit',timeout:60000});
 });

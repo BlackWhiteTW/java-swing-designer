@@ -1,4 +1,4 @@
-# Swing Designer 1.5.2
+# Swing Designer 1.6.0
 
 繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
@@ -8,8 +8,8 @@
 
 | 版本 | 安裝檔 | 使用方式 |
 |---|---|---|
-| 普通版 Standard | `java-swing-designer-standard-1.5.2.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
-| 強化版 Enhanced | `java-swing-designer-enhanced-1.5.2.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+| 普通版 Standard | `java-swing-designer-standard-1.6.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.6.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
 普通版識別碼為 `BlackWhiteTW.java-swing-designer-standard`，強化版為 `BlackWhiteTW.java-swing-designer-enhanced`。兩版可分別上架，但共享命令與編輯器，請擇一安裝或啟用。舊 ID `BlackWhiteTW.java-swing-designer` 不會自動遷移。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
@@ -44,6 +44,31 @@
 javac -encoding UTF-8 MainForm.java
 java MainForm
 ```
+
+### 用連動設定元件互動
+
+1. 從左側 Java Swing Designer 建立設計，放入兩個 JComboBox 和一個 JLabel。把上層選項設成兩行 `A`、`B`。雙擊下層選單，按「連動／用 Java 編寫」。也可單擊後在屬性面板進入。
+2. 保留「只選取 SELECTED」，選「顯示來源文字／選取值」，勾選標籤，按「套用連動」。記下連動名，例如 `link1`。
+3. 在上層選單新增連動，選「替換下拉選項」，讀取上層，輸入兩行 `A=紅,藍` 和 `B=綠,黃`，目標勾下層。若要固定選項則每行放一個值，不加等號。「更新完再呼叫」選 `link1`，只在上層勾初始化。預覽 Java 再套用。要修改或刪除，重開連動後從「新增或修改」挑選名稱。
+4. 需要查詢時，在「專案」選 `both`，用相對檔名、欄名和條件新增命名查詢。從連動選「命名查詢」，選定每個參數的讀值元件，再勾選結果目標。LIKE 的百分號須自行加在參數值中。表格取全部欄，選單和文字區逐筆取第一欄，標籤和單行文字取首筆第一欄。查無資料會清空。可新增按鈕或 Enter 共用這個方法。請使用資料庫副本。
+5. 按鈕選「重設整組單選」並指定組中一個按鈕。要隨勾選啟用或顯示欄位，來源選核取方塊，用 Item 兩者及「依勾選」。文字改變可接收貼上，不能同步回寫同一份文件。
+
+新選單連動預設略過取消、空選取及索引 -1。同一項再確認可能觸發 Action。舊 Item 預設仍接收兩者，要在屬性的「Item 篩選」明確改為只選取。新連動在更新期間會阻止其他新連動自動重入，跨層請選下一個方法。既有積木和手寫監聽器獨立，請勿重複綁定。多筆或慢查詢會佔用 Swing 事件執行緒，建議改用 SwingWorker。
+
+### 在 Java 接手
+
+選「用 Java 編寫」→「套用並跳到 Java 函式」，再匯出表單。以 MainForm 為例，在同目錄 `MainFormController.java` 的 `handle` 依連動名稱 `action` 分流。用 `ui.元件名` 存取元件，`event` 為對應事件物件，初始化與跨層呼叫為 null。多個來源可共用同一個方法。動態清單可在方法內寫 `ui.combo.setModel(new DefaultComboBoxModel<>(values.toArray(new String[0])));`，將 combo 換成實際名稱，values 為自己取得的 List<String>。
+
+Controller 只在檔案不存在時建立。改名、刪元件或新增連動後請自行更新手寫引用及分支。另存目錄會建立新範本，手寫檔請自行帶過去。主表單仍按整份檔案比對並經確認備份更新。含手寫檔時停用隔離執行，請在可信任目錄用終端機編譯兩檔。Windows 搭配資料庫可用下列指令。
+
+```cmd
+javac -encoding UTF-8 -cp ".;driver\*" MainForm.java MainFormController.java
+java -Djava.io.tmpdir=. -cp ".;driver\*" MainForm
+```
+
+### 搜尋常見任務
+
+「Java 離線速查」預設開啟「我要做什麼」。試試「ArrayList 由大到小排序」、「檔案逐行讀進 ArrayList<String>」、「讀取檔案文字到 label」或「查詢結果放入 JTable」。28 張卡提供簽章、import、Java 8 方法、常見錯誤及來源。放在類別內、其他方法外，插入前會再確認，請自行加上 import。要看 API 多載或排錯可切換「函式／類別與語法」或「常見錯誤」。
 
 ### 讓文字欄控制標籤
 
@@ -115,7 +140,7 @@ java MainForm
 
 本機檢索新增 BM25、英數前綴、CamelCase、點號、中文二／三字詞與人工同義詞，顯示命中片段並可複製。可依檔名、類型、含中文／英文、主題、元件或事件篩選。主題等文字條件比對片段原文。更新時重用未變更片段。
 
-**Java 離線速查** 的「API 與語法」收錄 312 項 Java 8 方法多載與建構子、19 則語法與資料庫主題。搜尋「文字改變」、「四捨五入」或 `ArrayList.remove`，可比較參數、回傳、靜態或實例、宣告例外、匯入及注意事項。條目標示宣告類別，泛型回傳依範例推導。API 範例供複製，請依上下文補齊 import、例外處理和資源關閉。
+**Java 離線速查** 的「函式／類別與語法」收錄 312 項 Java 8 方法多載與建構子、19 則語法與資料庫主題。搜尋「文字改變」、「四捨五入」或 `ArrayList.remove`，可比較參數、回傳、靜態或實例、宣告例外、匯入及注意事項。條目標示宣告類別，泛型回傳依範例推導。API 範例供複製，請依上下文補齊 import、例外處理和資源關閉。
 
 選取設計元件後展開「Java 8 API」，或在組裝器開啟「依元件、事件與變數查 API」。輸入關鍵字可跨類型搜尋，也能再選型別篩選。只有提供對應積木的項目可按「附加」，例如按鈕的 setText。請自行填值並核對預覽。
 
@@ -164,4 +189,4 @@ java "-Djava.io.tmpdir=." -cp ".;driver\*" AccessInfo "資料 範例.accdb"
 
 測試涵蓋 Java 8 相容編譯、舊檔、外觀和事件、離線搜尋、模型回退及 Access 助手。用 `node scripts/webview.cjs <安裝資料夾>` 測試已安裝版本。組裝器測試會執行編譯後的無頭 Swing 事件。工具清單註冊、五項點選和介面流程使用 jsdom 與模擬 VS Code API，不能取代活動列主題顯示、原生拖放、剪貼簿或實機 Swing 驗收。有桌面時可設 `SWING_SMOKE=1` 執行核心測試。詳細資料見 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
-設定 TEST_DRIVER 為五個可信任測試 JAR 所在目錄可加跑 41 個從空白設計開始的合成案例和結構讀取、純 JDBC 啟動。Chromium 測試需 Python Playwright，設定 CHROMIUM 為可執行檔後執行 python3 scripts/chromium.py <安裝目錄>。未測原生 Windows、JDK 8 或低階 CPU。合成案例只驗證關鍵行為。新功能需 1.5.0，請先備份舊檔。
+設定 TEST_DRIVER 為五個可信任測試 JAR 所在目錄可加跑 41 個從空白設計開始的合成案例和結構讀取、純 JDBC 啟動。Chromium 測試需 Python Playwright，設定 CHROMIUM 為可執行檔後執行 python3 scripts/chromium.py <安裝目錄>。未測原生 Windows、JDK 8 或低階 CPU。合成案例只驗證關鍵行為。新連動需 1.6.0，請先備份舊檔。

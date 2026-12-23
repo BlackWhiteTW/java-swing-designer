@@ -39,7 +39,7 @@ function projectSettings(d, apply) {
   node(
     'p',
     config,
-    '僅 SELECT。請使用測試副本與相對檔名。新增命名查詢後，在事件中加入「執行命名查詢」並設定參數和結果目標。獨立程式可用 @查詢名 加上各參數。'
+    '僅 SELECT。請使用測試副本與相對檔名。新增命名查詢後，從「連動／用 Java 編寫」選「命名查詢」，或在事件中加入「執行命名查詢」並設定參數和結果目標。獨立程式可用 @查詢名 加上各參數。'
   );
   for (const [k, title] of Object.entries({
     file: '檔名',

@@ -49,13 +49,21 @@ function change(update, rebuild = true) {
   }
   render(rebuild);
 }
+function linkEvent(){
+  const source=current(),before=design;
+  if(!source||$('links'))return;
+  openLinks(design,source,links=>{
+    if(before!==design)throw Error('設計變更，請重開連動');
+    change(()=>{design.links=links});
+  },()=>host.postMessage({kind:'controller',design}));
+}
 function editEvent() {
   const c=current();
   if (!c || !SwingModel.logic.available(c).length || $('composer')) return;
   SwingComposer.open(design,c,(next,methods)=>change(()=>{
     if(methods.length)design.methods=methods;
     design.components[design.components.indexOf(c)]=next;
-  }),()=>$('save').click());
+  }),()=>$('save').click(),linkEvent);
 }
 function select(name) {
   if (!design) return;
@@ -304,6 +312,7 @@ function properties(c) {
           if (child.parent === c.name) child.parent = v;
           SwingModel.logic.rename(child,c.name,v);
         }
+        SwingLinks.rename(design,c.name,v);
         selected = v;
       }
       if(key==='parent' && design.components.find(x=>x.name===v)?.layout==='BorderLayout')
@@ -328,6 +337,10 @@ function properties(c) {
   }
   node('strong',box,c.type);groupTools(box,c);
   if (SwingModel.logic.available(c).length) {
+    if(SwingLinks.triggers(c.type).length){
+      const links=node('button',box,'連動／用 Java 編寫');
+      links.id='link';links.className='primary';links.onclick=linkEvent;
+    }
     const compose=node('button',box,c.logic?'編輯事件步驟':'組裝事件邏輯');
     compose.id='compose';
     compose.className='primary';
@@ -410,7 +423,10 @@ function properties(c) {
   });
   section('事件');
   if (actions.includes(c.type)) field('ActionListener ','action','checkbox');
-  if (['JComboBox','JCheckBox','JRadioButton'].includes(c.type)) field('ItemListener ','itemEvent','checkbox');
+  if (['JComboBox','JCheckBox','JRadioButton'].includes(c.type)) {
+    field('ItemListener ','itemEvent','checkbox');
+    field('Item 篩選（原事件）','itemFilter','select',[['both','選取及取消'],['selected','只選取'],['deselected','只取消']]).value=c.itemFilter||'both';
+  }
   field('KeyAdapter · 放開按鍵 ','keyEvent','checkbox');
   field('KeyAdapter · 輸入字元 ','keyTyped','checkbox');
   if (['JTextField','JPasswordField','JTextArea'].includes(c.type))
@@ -474,7 +490,7 @@ for (const kind of ['save','export','run']) $(kind).onclick = () => {
   if (design) host.postMessage({kind,design});
 };
 document.addEventListener('keydown', e => {
-  if (!design || drag || $('composer')) return;
+  if (!design || drag || $('links') || $('composer')) return;
   const key = e.key.toLowerCase();
   const mod = e.ctrlKey || e.metaKey;
   if (mod && key === 's') {

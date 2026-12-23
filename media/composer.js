@@ -37,7 +37,7 @@
   function close() {
     document.getElementById('composer')?.remove();
   }
-  function open(design, owner, apply, save) {
+  function open(design, owner, apply, save, linkEvent) {
     close();
     const allowed = logic.available(owner);
     let event =
@@ -54,6 +54,11 @@
     const heading = el(dialog, 'div', undefined, 'logic-bar');
     el(heading, 'strong', '事件組裝器');
     el(heading, 'span', owner.type + ' · ' + owner.name, 'logic-owner');
+
+    if(linkEvent&&SwingLinks.triggers(owner.type).length)button(heading,'連動／用 Java 編寫',()=>{
+      if(past.length){message.textContent='請先套用或取消積木草稿，再從元件屬性開啟連動';return}
+      close();linkEvent();
+    },'links');
     el(heading, 'b', '① 觸發');
     const choose = el(heading, 'select');
     choose.id = 'logic-event';
@@ -1076,7 +1081,7 @@
           owner.type === 'JTextField' || owner.type === 'JPasswordField'
             ? '按 Enter 時執行。'
             : '觸發動作時執行。',
-        item: '選取或取消選取時執行。切換下拉選項可能觸發兩次。',
+        item: owner.itemFilter==='selected'?'只在選取時執行。':owner.itemFilter==='deselected'?'只在取消時執行。':'選取或取消選取時執行。切換可能觸發兩次，可在屬性面板更改 Item 篩選。',
       };
       el(editor, 'p', help[event]);
       suggestions();

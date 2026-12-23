@@ -77,3 +77,13 @@ header {flex-wrap:wrap}
 #settings {background:var(--vscode-editor-background);color:inherit;border:1px solid var(--edge);width:min(650px,90vw);max-height:86vh}
 #settings pre {white-space:pre-wrap}
 #settings label {display:block;margin:7px 0}
+
+#links{background:var(--vscode-editor-background);color:var(--vscode-foreground);width:min(820px,92vw);max-height:90vh;border:1px solid var(--vscode-focusBorder);padding:16px;overflow:auto}
+#links::backdrop{background:#0006}
+#links label{display:inline-flex;gap:6px;align-items:center;margin:5px;flex-wrap:wrap}
+#links input,#links select,#links button{width:auto;margin:4px;max-width:100%}
+#links textarea{width:100%;min-height:72px}
+#links pre{max-height:28vh;overflow:auto;background:var(--vscode-textCodeBlock-background);padding:8px;user-select:text}
+#links>div:last-child{position:sticky;bottom:0;background:var(--vscode-editor-background)}
+#links h3{margin:12px 0 4px}
+#links [hidden]{display:none}
