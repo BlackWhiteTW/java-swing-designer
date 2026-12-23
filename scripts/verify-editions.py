@@ -33,6 +33,8 @@ def verify(filename, enhanced):
 
 standard, a = verify(sys.argv[1], False)
 enhanced, b = verify(sys.argv[2], True)
-assert all(a[k] == b[k] for k in ("name", "version", "publisher", "contributes"))
+assert a["name"] == "java-swing-designer-standard" and b["name"] == "java-swing-designer-enhanced"
+assert a["publisher"] == b["publisher"] == "BlackWhiteTW"
+assert all(a[k] == b[k] for k in ("version", "contributes"))
 assert all(standard[k] == enhanced[k] for k in standard if k not in ("readme.md", "package.json"))
 print("Shared runtime files are identical. Only Enhanced includes local inference.")

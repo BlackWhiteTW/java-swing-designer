@@ -85,7 +85,7 @@ try {
     api.map((x) => JSON.stringify(x)).join(',\n') +
     "\n]; if(typeof module!=='undefined')module.exports=entries;else root.SwingAPI=entries;})(globalThis);\n";
   if (process.argv.includes('--check'))
-    require('node:assert/strict').equal(generated, fs.readFileSync(out, 'utf8'));
+    require('node:assert/strict').equal(generated, fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n'));
   else fs.writeFileSync(out, generated);
   console.log('Java SE 8 verified', entries.length);
 } finally {

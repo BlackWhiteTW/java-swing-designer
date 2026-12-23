@@ -1,4 +1,4 @@
-# Swing Designer 1.5.0
+# Swing Designer 1.5.1
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,16 +8,18 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.5.0.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.5.0.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.5.1.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.5.1.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
-Both use the same extension ID, `BlackWhiteTW.java-swing-designer`. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
+Standard uses `BlackWhiteTW.java-swing-designer-standard`; Enhanced uses `BlackWhiteTW.java-swing-designer-enhanced`. They have separate Marketplace listings but share commands and editor IDs; install or enable only one. Migration from the old ID is manual. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 
 Enhanced starts with keyword search. For study, open 本機文件檢索, select 啟用本機 AI 語意搜尋, confirm and pick a previously obtained [fastText text vector file](https://fasttext.cc/docs/en/crawl-vectors.html) such as cc.zh.300.vec.gz. Use a licensed UTF-8 .vec or .vec.gz with a count and dimension header followed by one token and space-separated vector per line. Binary .bin models are unsupported. Limits are 50,000 rows, 2–512 dimensions and 240 MiB of decompressed input. No model download occurs. Disabling the feature, clearing the index or closing the panel releases the model.
 
 The CPU engine averages normalized word embeddings, matches known Chinese words longest first, splits some camelCase identifiers and combines cosine similarity with keywords. It cannot reliably interpret complex contexts or negation. With a missing or invalid model, an unknown query or no document vectors, the panel reports its fallback to keyword search. Similarity is not an accuracy estimate.
 
 ## Quick start
+
+> Install or enable only one edition; disable or uninstall the previous edition before switching.
 
 1. In desktop VS Code 1.85 or newer, press Ctrl+Shift+X → … → Install from VSIX… and select the installer. Reload if prompted.
 2. Click Java Swing Designer in the Activity Bar. Design and lookup require neither Node nor a Java extension. Compiling generated code requires JDK 8 or newer.
