@@ -1,4 +1,4 @@
-# Swing Designer 1.5.1
+# Swing Designer 1.5.2
 
 [繁體中文](README.md) · English · [Changelog in Chinese](CHANGELOG.md)
 
@@ -8,8 +8,8 @@ Design Swing forms, look up local documents and prepare Access connections in de
 
 | Edition | Installer | Features |
 |---|---|---|
-| Standard | `java-swing-designer-standard-1.5.1.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
-| Enhanced | `java-swing-designer-enhanced-1.5.1.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
+| Standard | `java-swing-designer-standard-1.5.2.vsix` | All three tools and keyword search. No AI inference module, weights or activation switch. |
+| Enhanced | `java-swing-designer-enhanced-1.5.2.vsix` | All Standard features plus optional local word embeddings. Supply your own model. |
 
 Standard uses `BlackWhiteTW.java-swing-designer-standard`; Enhanced uses `BlackWhiteTW.java-swing-designer-enhanced`. They have separate Marketplace listings but share commands and editor IDs; install or enable only one. Migration from the old ID is manual. To switch, uninstall the current edition, close every VS Code window, reopen VS Code and install the other VSIX. Check the edition in the Extensions view. Use Standard for ordinary note lookup and confirm local AI rules with your instructor before an exam.
 

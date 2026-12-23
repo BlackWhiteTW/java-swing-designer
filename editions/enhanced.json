@@ -1,6 +1,6 @@
 {
   "name": "java-swing-designer-enhanced",
   "main": "./enhanced/extension.js",
-  "displayName": "Swing Designer Enhanced 強化版",
+  "displayName": "BlackWhiteTW Java Swing Designer Enhanced 強化版",
   "description": "普通版全功能，加上可選用的本機 AI 詞向量檢索。模型需另備，僅供一般學習。"
 }
