@@ -57,6 +57,12 @@ class RunDesign {
             return;
         }
 
-        Class.forName(args[0],true,loader).getMethod("main",String[].class).invoke(null,(Object)new String[0]);
+        Path values=Paths.get("_input.args");
+        List<String> params=new ArrayList<>();
+        if(Files.exists(values)){
+            for(String s:Files.readAllLines(values)) params.add(new String(Base64.getDecoder().decode(s),java.nio.charset.StandardCharsets.UTF_8));
+            Files.delete(values);
+        }
+        Class.forName(args[0],true,loader).getMethod("main",String[].class).invoke(null,(Object)params.toArray(new String[0]));
     }
 }

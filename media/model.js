@@ -143,7 +143,7 @@
         if (step.op==='output') follow(step.text);
         if (step.op==='append') follow(step.area);
         if (step.op==='select') follow(step.check);
-        if (step.op==='query') follow(step.results);});
+        if (step.op==='query') follow(step.results);if(['clearText','clearChoice','replaceOptions','chooseIndex'].includes(step.op))follow(step.text||step.choice);if(step.targets)for(const t of step.targets)follow(t.name);});
       pending.delete(name);
       checked.add(name);
     }

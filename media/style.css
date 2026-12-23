@@ -70,6 +70,8 @@ footer {border-top:1px solid var(--edge);overflow-wrap:anywhere}
 #palette button {overflow:visible}
 @media(min-width:1020px){main{grid-template-columns:158px minmax(160px,1fr) 248px}}
 header {flex-wrap:wrap}
+.query-form,.method-editor {border:1px solid var(--edge);margin-block:8px;padding:8px}
+.query-form pre {white-space:pre-wrap;overflow-wrap:anywhere}
 .JPanel.box {display:flex;align-items:stretch;justify-content:start;gap:0}
 .JPanel.border {grid-template-areas:"NORTH NORTH NORTH" "WEST CENTER EAST" "SOUTH SOUTH SOUTH";grid-template-rows:auto 1fr auto;align-items:stretch;justify-items:stretch}
 #settings {background:var(--vscode-editor-background);color:inherit;border:1px solid var(--edge);width:min(650px,90vw);max-height:86vh}

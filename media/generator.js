@@ -62,7 +62,7 @@ function preview(design) {
   if(design.database?.mode==='only'){
     emit('public class '+className+' {',logic.blocks.database(design.database),
       '    public static void main(String[] args) throws java.sql.SQLException {',
-      '        _query(args.length == 0 ? "" : args[0]);','    }','}','');
+      logic.blocks.commandLine(design.database),'    }','}','');
     return {rows,source:rows.map(row=>row.text).join('\n')};
   }
   emit('import java.awt.Dimension;', 'import java.awt.GridLayout;',

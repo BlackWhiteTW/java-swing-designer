@@ -51,6 +51,32 @@ async function start(v, design, inspect = false) {
       copies.push([sample, file]);
     }
   }
+  const inputs = [];
+  if (!inspect && design.database?.mode === 'only') {
+    const d = design.database;
+    let spec = d.filter ? [{ column: d.filter, type: 'String' }] : [];
+    if (d.queries?.length) {
+      const id = await v.window.showQuickPick(['預設查詢', ...d.queries.map((q) => q.id)], {
+        title: '選擇要執行的查詢',
+      });
+      if (!id) return;
+      const q = d.queries.find((item) => item.id === id);
+      if (q) {
+        inputs.push('@' + id);
+        spec = q.conditions;
+      }
+    }
+    for (const c of spec) {
+      const value = await v.window.showInputBox({
+        title: c.column + ' · ' + c.type,
+        prompt: '只輸入測試值。LIKE 可使用 %。參數不會存入設計檔。',
+        ignoreFocusOut: true,
+      });
+      if (value === undefined) return;
+      inputs.push(value);
+    }
+  }
+
   const ok = inspect ? '讀取資料表結構' : '執行產生的 Java';
   if (
     (await v.window.showWarningMessage(
@@ -81,6 +107,12 @@ async function start(v, design, inspect = false) {
     path.join(cwd, '_source.map'),
     rows.map((r) => [r.owner, r.event, r.step].filter(Boolean).join(' / ')).join('\n')
   );
+  if (inputs.length)
+    await fs.writeFile(
+      path.join(cwd, '_input.args'),
+      inputs.map((v) => Buffer.from(v).toString('base64') + '\n').join(''),
+      { flag: 'wx' }
+    );
   const args = [
     ...(inspect ? ['-Dswing.inspect=true', '-Dswing.sample=' + design.database.file] : []),
     '-Dfile.encoding=UTF-8',

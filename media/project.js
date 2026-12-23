@@ -27,7 +27,7 @@ function projectSettings(d, apply) {
     el.dataset.key = key;
     el.onchange = () => {
       if (key === 'name' && obj.name && el.value)
-        SwingBlocks.renameSymbol(draft, obj.name, el.value, !!obj.param);
+        SwingBlocks.renameSymbol(draft, obj.name, el.value, !!obj.param || !!obj.params);
       obj[key] = el.type === 'checkbox' ? el.checked : el.value;
       update();
     };
@@ -95,6 +95,90 @@ function projectSettings(d, apply) {
     }
   };
 
+  const named = node('section', config);
+  function renderQueries() {
+    named.replaceChildren();
+    node('h2', named, '命名查詢 · 條件自上而下合併，可輸入 表名.欄名');
+    for (const [index, q] of (db.queries || []).entries()) {
+      const row = node('fieldset', named);
+      row.className = 'query-form';
+      const id = input(row, q, 'id', '查詢名');
+      id.onchange = () => {
+        for (const c of draft.components)
+          for (const list of Object.values(c.logic || {}))
+            if (Array.isArray(list))
+              SwingModel.logic.walk(list, (b) => {
+                if (b.queryId === q.id) b.queryId = id.value;
+              });
+        q.id = id.value;
+        update();
+      };
+      for (const [k, t] of Object.entries({
+        table: '來源表',
+        columns: '欄名，半形逗號分隔',
+        order: '遞增排序欄',
+        distinct: '去重',
+      }))
+        input(row, q, k, t);
+      const refresh = () => {
+        renderQueries();
+        update();
+      };
+      node('button', row, q.join ? '取消 JOIN' : '＋ INNER JOIN').onclick = () => {
+        q.join = q.join ? null : { table: 'Related', left: 'ID', right: 'ID' };
+        refresh();
+      };
+      if (q.join)
+        for (const [k, t] of Object.entries({ table: '關聯表', left: '來源鍵', right: '關聯鍵' }))
+          input(row, q.join, k, t);
+      for (const [i, c] of q.conditions.entries()) {
+        const line = node('div', row);
+        line.className = 'logic-params filter-row';
+        if (i) input(line, c, 'logic', '合併', ['AND', 'OR']);
+        input(line, c, 'column', '欄位 ' + (i + 1));
+        input(line, c, 'operator', '比較', ['=', '<>', 'LIKE', '>', '<', '>=', '<=']);
+        input(line, c, 'type', '參數型別', Object.keys(SwingBlocks.bindTypes));
+        node('button', line, '移除條件').onclick = () => {
+          q.conditions.splice(i, 1);
+          refresh();
+        };
+      }
+      node('button', row, '＋ 條件').onclick = () => {
+        q.conditions.push({
+          logic: 'AND',
+          column: q.columns.split(',')[0].trim(),
+          operator: '=',
+          type: 'String',
+        });
+        refresh();
+      };
+      node('button', row, '移除查詢').onclick = () => {
+        db.queries.splice(index, 1);
+        refresh();
+      };
+      node('pre', row);
+    }
+    node('button', named, '＋ 從上方表格新增命名查詢').onclick = () => {
+      const list = (db.queries ??= []);
+      let i = 1;
+      while (list.some((q) => q.id === 'query' + i)) i++;
+      list.push({
+        id: 'query' + i,
+        table: db.table,
+        columns: db.columns,
+        order: db.order,
+        distinct: db.distinct,
+        join: null,
+        conditions: db.filter
+          ? [{ logic: 'AND', column: db.filter, operator: db.operator, type: 'String' }]
+          : [],
+      });
+      renderQueries();
+      update();
+    };
+  }
+  renderQueries();
+
   const sql = node('pre', config);
   node('h2', panel, '跨事件的視窗狀態 · 每個視窗獨立');
   const rows = node('div', panel);
@@ -121,7 +205,12 @@ function projectSettings(d, apply) {
   for (const m of draft.methods || []) {
     const row = node('div', panel);
     row.className = 'logic-params';
-    input(row, m, 'name', '方法 (' + m.input + ') → ' + m.type);
+    input(
+      row,
+      m,
+      'name',
+      '方法 (' + (m.params ? m.params.map((p) => p.type).join(', ') : m.input) + ') → ' + m.type
+    );
     node('button', row, '移除方法').onclick = () => {
       draft.methods.splice(draft.methods.indexOf(m), 1);
       row.remove();
@@ -143,6 +232,9 @@ function projectSettings(d, apply) {
           .find((x) => x.includes('prepareStatement'))
           .split('prepareStatement(')[1]
           .slice(1, -5);
+      named.querySelectorAll('pre').forEach((pre, i) => {
+        pre.textContent = SwingBlocks.namedSql(db.queries[i]);
+      });
       SwingModel.validate(draft);
       msg.textContent = config.hidden && d.database ? '保留查詢設定，純介面模式停用查詢步驟。' : '';
       ok.disabled = false;

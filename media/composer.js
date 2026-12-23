@@ -325,7 +325,11 @@
       design.components
         .filter((c) => field === 'any' || B.controls[field]?.includes(c.type))
         .map((c) => [c.name, c.name + ' · ' + c.type]);
-    function slot(parent, e, t, scope, depth = 0) {
+    function slot(parent, e, t, scope, depth = 0, pure = false) {
+      if (!e) {
+        el(parent, 'small', '方法參數已異動，請重新選擇運算式');
+        return;
+      }
       const wrap = el(parent, 'div', undefined, 'slot');
       wrap.dataset.type = t;
       const sel = el(el(wrap, 'label', t + '　'), 'select');
@@ -334,6 +338,8 @@
         .filter(
           ([id, o]) =>
             o.type === t &&
+            (!pure ||
+              (!B.controls[o.field] && !['key', 'random', 'load'].includes(id) && !id.startsWith('call:'))) &&
             (depth < 11 || !o.args.length) &&
             (o.field !== 'variable' || [...scope.values()].includes(t)) &&
             (!B.controls[o.field] || controls(o.field).length) &&
@@ -424,7 +430,7 @@
             });
         }
       }
-      o.args.forEach((type, i) => slot(wrap, e.args[i], type, scope, depth + 1));
+      o.args.forEach((type, i) => slot(wrap, e.args[i], type, scope, depth + 1, pure));
     }
 
     function extract(card, scope, step) {
@@ -465,12 +471,177 @@
       );
     }
 
+    let openedMethod = -1;
+    function methodEditor() {
+      const area = el(editor, 'details');
+      area.className = 'method-editor';
+      area.open = openedMethod >= 0;
+      el(area, 'summary', '自訂方法 · 參數 → 計算步驟 → 回傳');
+      const label = (p, t) => el(p, 'label', t);
+      button(
+        area,
+        '新增方法',
+        () =>
+          mutate(() => {
+            let id = 1;
+            while (draft.methods.some((m) => m.name === 'method' + id)) id++;
+            openedMethod = draft.methods.length;
+            draft.methods.push({
+              name: 'method' + id,
+              params: [{ name: 'arg1', type: 'int' }],
+              locals: [],
+              type: 'int',
+              expr: B.blank('int'),
+            });
+          }),
+        'new-method'
+      );
+      draft.methods.forEach((m, i) => {
+        if (!m.params) return;
+        button(
+          area,
+          m.name,
+          () => {
+            openedMethod = i;
+            render();
+          },
+          'edit-method'
+        );
+      });
+      const m = draft.methods[openedMethod];
+      if (!m?.params) return;
+      const row = el(area, 'div', undefined, 'logic-params');
+      const name = el(label(row, '方法名稱'), 'input');
+      name.value = m.name;
+      name.disabled = true;
+      name.title = '更名請到專案設定，同步更新所有事件';
+      const scope = new Map();
+      function typeField(parent, p) {
+        const field = el(label(parent, '型別'), 'select');
+        options(field, choices(B.types), p.type);
+        field.onchange = () =>
+          mutate(() => {
+            p.type = field.value;
+            if (p.expr) p.expr = B.blank(p.type);
+          });
+      }
+      function section(arr, local) {
+        arr.forEach((p, j) => {
+          const group = el(area, 'fieldset', undefined, local ? 'local-def' : 'parameter-def');
+          const input = el(label(group, local ? '區域變數' : '參數'), 'input');
+          input.value = p.name;
+          input.onchange = () =>
+            mutate(() => {
+              function rename(e) {
+                if (B.ops[e.op]?.field === 'variable' && e.value === p.name) e.value = input.value;
+                e.args.forEach(rename);
+              }
+              for (const s of [...m.locals, m]) rename(s.expr);
+              p.name = input.value;
+            });
+          typeField(group, p);
+          if (local) slot(group, p.expr, p.type, new Map(scope), 0, true);
+          button(group, '移除', () => mutate(() => arr.splice(j, 1)), 'drop-def');
+          scope.set(p.name, p.type);
+        });
+        button(
+          area,
+          local ? '＋ 計算步驟' : '＋ 參數',
+          () =>
+            mutate(() => {
+              const prefix = local ? 'part' : 'arg';
+              let id = arr.length + 1;
+              while (scope.has(prefix + id)) id++;
+              arr.push({ name: prefix + id, type: 'int', ...(local ? { expr: B.blank('int') } : {}) });
+            }),
+          local ? 'new-local' : 'new-arg'
+        );
+      }
+      section(m.params, false);
+      section(m.locals, true);
+      const result = el(area, 'fieldset', undefined, 'return-def');
+      el(result, 'strong', '回傳');
+      typeField(result, m);
+      slot(result, m.expr, m.type, scope, 0, true);
+      button(
+        area,
+        '完成方法',
+        () => {
+          openedMethod = -1;
+          render();
+        },
+        'close-method'
+      );
+    }
+
+    function bindQuery(step, scope, card, form, pos) {
+      const queries = design.database?.queries || [];
+      const sel = el(el(form, 'label', '命名查詢'), 'select');
+      sel.dataset.field = 'queryId';
+      options(sel, choices(queries.map((q) => q.id)), step.queryId);
+      sel.onchange = () =>
+        mutate(() => {
+          step.queryId = sel.value;
+          step.args = queries.find((q) => q.id === sel.value).conditions.map((c) => B.blank(c.type));
+          for (const t of step.targets) t.column = 0;
+        });
+      const q = queries.find((q) => q.id === step.queryId);
+      if (!q) return;
+      button(
+        form,
+        '重設參數',
+        () =>
+          mutate(() => {
+            step.args = q.conditions.map((c) => B.blank(c.type));
+          }),
+        'reset-args'
+      );
+      q.conditions.forEach((c, i) => {
+        el(card, 'small', (i ? c.logic + ' ' : '') + c.column + ' ' + c.operator + ' ?');
+        slot(card, step.args[i], c.type, scope);
+      });
+      const cols = q.columns.split(',').map((s, i) => [String(i), s.trim()]);
+      step.targets.forEach((target, i) => {
+        const row = el(card, 'div', undefined, 'logic-params result-binding');
+        const control = el(el(row, 'label', '目的元件'), 'select');
+        options(control, controls('results'), target.name);
+        control.onchange = () =>
+          mutate(() => {
+            target.name = control.value;
+          });
+        const col = el(el(row, 'label', '顯示欄（表格取全部）'), 'select');
+        options(col, cols, String(target.column));
+        col.onchange = () =>
+          mutate(() => {
+            target.column = Number(col.value);
+          });
+        button(row, '移除目標', () => mutate(() => step.targets.splice(i, 1)), 'remove-target');
+      });
+      button(
+        card,
+        '＋ 結果目標',
+        () =>
+          mutate(() =>
+            step.targets.push({
+              name: controls('results').find(([n]) => !step.targets.some((t) => t.name === n))?.[0] || '',
+              column: 0,
+            })
+          ),
+        'target'
+      );
+      el(card, 'small', '逐筆處理（選填）· ' + step.name + ' 為本列 String[]，用陣列索引讀取');
+      list(card, step.body, new Map(scope).set(step.name, 'Array'), pos, true);
+    }
+
     function advanced(step, scope, card, form, pos, inLoop) {
+      if (step.op === 'named') return bindQuery(step, scope, card, form, pos);
       const [, , params, arg, nest] = B.statements[step.op];
       const type = () => (arg === 'value' ? step.type || scope.get(step.variable) || 'String' : arg);
       for (const field of params.split(' ').filter(Boolean)) {
         const title =
           {
+            hex: '顏色',
+            ints: '整數清單',
             match: 'case 文字',
             variable: '變數',
             name: '名稱',
@@ -478,18 +649,21 @@
             list: '清單',
             file: '相對檔名',
           }[field] || '元件';
-        const free = field === 'name' || field === 'file' || field === 'match';
+        const free = field === 'hex' || field === 'name' || field === 'file' || field === 'match';
         const input = el(el(form, 'label', title), free ? 'input' : 'select');
         input.dataset.field = field;
+        if (field === 'hex') input.type = 'color';
         if (free) input.value = step[field];
         else
           options(
             input,
             field === 'type'
               ? choices(B.types)
-              : field === 'variable' || field === 'list'
-                ? choices([...scope].filter(([, v]) => field !== 'list' || v === 'List').map(([k]) => k))
-                : controls(field),
+              : field === 'ints'
+                ? choices([...scope].filter(([, t]) => t === 'Ints').map(([n]) => n))
+                : field === 'variable' || field === 'list'
+                  ? choices([...scope].filter(([, v]) => field !== 'list' || v === 'List').map(([k]) => k))
+                  : controls(field),
             step[field]
           );
         input.onchange = () =>
@@ -512,6 +686,27 @@
         if (step.name) inner.set(step.name, step.op === 'count' ? 'int' : 'String');
         el(card, 'small', nest === 'else' ? '成立' : '重複以下步驟');
         list(card, step.body, inner, pos, inLoop || nest === 'body');
+        if (step.op === 'switchText') {
+          (step.cases || []).forEach((c, i) => {
+            const label = el(el(card, 'label', 'case ' + (i + 2)), 'input');
+            label.value = c.match;
+            label.oninput = () =>
+              mutate(() => {
+                c.match = label.value;
+              }, false);
+            button(card, '刪除此 case', () => mutate(() => step.cases.splice(i, 1)), 'drop-case');
+            list(card, c.body, new Map(scope), pos + 'c' + (i + 1), inLoop);
+          });
+          button(
+            card,
+            '＋ case',
+            () =>
+              mutate(() => {
+                (step.cases ??= []).push({ match: '', body: [] });
+              }),
+            'new-case'
+          );
+        }
         if (nest === 'else') {
           el(card, 'small', '否則（可留空）');
           list(card, step.otherwise, new Map(scope), pos + 'b', inLoop);
@@ -526,12 +721,14 @@
       };
       logic.walk(draft[event], (s) => {
         for (const key of [
+          'ints',
           'variable',
           'list',
           ...({ show: ['value'], range: ['char'], each: ['text'], add: ['name', 'char'] }[s.op] || []),
         ])
           if (s[key] === from) s[key] = to;
         if (s.expr) visit(s.expr);
+        if (s.args) s.args.forEach(visit);
       });
     }
 
@@ -545,6 +742,8 @@
           prefix.split('.').length >= 4 &&
           (['each', 'range'].includes(kind) || B.statements[kind]?.[4])
         )
+          return false;
+        if (kind === 'named' && (!design.database?.queries?.length || design.database.mode !== 'both'))
           return false;
         if (kind === 'query' && design.database?.mode !== 'both') return false;
         return true;
@@ -581,6 +780,8 @@
             for (const k of params.split(' ').filter(Boolean))
               b[k] =
                 {
+                  hex: '#006699',
+                  ints: first('Ints'),
                   match: '',
                   file: 'data.txt',
                   type: 'String',
@@ -593,6 +794,15 @@
             if (arg) b.expr = B.blank(arg === 'value' ? b.type || scope.get(b.variable) || 'String' : arg);
             if (nest) b.body = [];
             if (nest === 'else') b.otherwise = [];
+          }
+          if (kind === 'named') {
+            const q = design.database.queries[0];
+            Object.assign(b, {
+              queryId: q.id,
+              args: q.conditions.map((c) => B.blank(c.type)),
+              name: fresh('recordRow'),
+              targets: [],
+            });
           }
           steps.splice(at, 0, b);
         });
@@ -773,6 +983,7 @@
         item: '選取或取消選取時執行。切換下拉選項可能觸發兩次。',
       };
       el(editor, 'p', help[event]);
+      methodEditor();
       if (textControls.length) connect(steps);
       const reuse = design.components.flatMap((c) =>
         Object.entries(c.logic || {})

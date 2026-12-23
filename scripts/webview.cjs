@@ -1055,3 +1055,124 @@ if (process.env.TEST_DRIVER)
     panel.dispose();
     console.log('PASS schema → DB-only → RunDesign → real local JDK + five JARs');
   });
+
+// Each scenario is built with DOM events, without supplying JSON to the Webview.
+if(process.env.TEST_DRIVER)test('typed queries, joins, empty refresh, file models, methods and cases from empty designs',async()=>{
+ if(!sidebar)await activate();
+ const cwd=fs.mkdtempSync(path.join(dir,'介面 tests '));
+ const {execFileSync}=require('node:child_process');
+ const files=[],all=s=>[...win.document.querySelectorAll(s)];
+ const set=(node,value,kind='change')=>{
+   assert(node,'missing input for '+value);node.value=String(value);assert.equal(node.value,String(value));
+   node.dispatchEvent(new win.Event(kind))
+ };
+ const click=(where,title)=>{const b=all(where+' button').find(x=>x.textContent.includes(title));assert(b,title);b.click()};
+ const key=(parent,name,value)=>set(parent.querySelector('[data-key="'+name+'"]'),value);
+ const widget=(type,name)=>{$('#palette [title="'+type+'"]').click();fill('#prop-name',name)};
+ const select=name=>all('#tree button').find(b=>b.textContent.trim()===name).click();
+ const apply=()=>{const b=$('#composer [data-action=apply]');assert(!b.disabled,$('#logic-status').textContent);b.click()};
+ const add=(op,at='root')=>{
+   const row='.logic-list[data-path="'+at+'"] > .logic-insert';
+   fill(row+' select',op);$(row+' button').click();
+   return ()=>all('.logic-list[data-path="'+at+'"] > .logic-step').at(-1)
+ };
+ function slot(get,[op,...args]){
+   set(get().querySelector(':scope > label > select'),op);
+   if(typeof args[0]==='string'){
+     const field=get().querySelector(':scope > [data-arg]');
+     set(field,args[0],field.tagName==='SELECT'?'change':'input')
+   }else args.forEach((child,i)=>slot(()=>get().querySelectorAll(':scope > .slot')[i],child))
+ }
+ const n=v=>['litint',String(v)],s=v=>['litString',v],x=['text','entry'];
+ const first=get=>()=>get().querySelector(':scope > .slot');
+ const field=(get,k,v)=>set(get().querySelector('[data-field="'+k+'"]'),v);
+ const variants=['Only','Q2','Q3','Q4','Q51','Q52','Q6','Q7','Q8','Q9','Files10','Files11','Methods'];
+ for(const name of variants){
+   const file=path.join(cwd,name+'.swing.json');
+   api.window.showSaveDialog=async()=>uri(file);api.window.showOpenDialog=async()=>[uri(file)];
+   api.window.showTextDocument=async()=>{};
+   await clickTool('建立 Swing 設計');await wait(()=>$('#prop-className'));assert.equal($('#canvas').children.length,0);fill('#prop-className',name);
+   const only=name==='Only',rich=name==='Q4',join=name==='Q7',db=only||name.startsWith('Q');
+   if(db){
+     $('#project').click();const project=$('#settings');
+     key(project,'mode',only?'only':'both');key(project,'file','資料 file.accdb');key(project,'table','Stock');
+     key(project,'columns','Title,Qty');
+     click('#settings','新增命名查詢');
+     if(join) {
+       click('.query-form','INNER JOIN');const fields=$('.query-form');key(fields,'table','Stock');key(fields,'columns','Stock.Title,Tags.Category');
+       set(fields.querySelectorAll('[data-key=table]')[1],'Tags');
+       key(fields,'left','Qty');key(fields,'right','NumberId')
+     }
+     const cond=(column,op,type,logic='AND')=>{
+       click('.query-form','＋ 條件');const row=all('.filter-row').at(-1);
+       key(row,'column',column);key(row,'operator',op);key(row,'type',type);
+       if(logic!=='AND')key(row,'logic',logic)
+     };
+     cond(join?'Stock.Title':'Title',name==='Q2'?'=':'LIKE','String');
+     if(!['Q2','Q51','Q6'].includes(name))cond(join?'Stock.Qty':'Qty','>=','int',name==='Q3'?'OR':'AND');
+     if(rich){
+       cond('Qty','<=','long');cond('Cost','>','double');cond('Cost','<=','BigDecimal');
+       click('#settings','新增命名查詢')
+     }
+     if(name==='Q9')key($('.query-form'),'order','Qty');
+     if(name==='Q6')$('.query-form [data-key=distinct]').click();
+     if(name==='Q8')$('.query-form [data-key=order]').focus();
+     const ok=$('#settings .primary');assert(!ok.disabled,name+all('#settings p').at(-1).textContent);ok.click()
+   }
+   if(!only){
+     widget('JLabel','result');widget('JTable','grid');widget('JComboBox','choices');widget('JTextArea','log');widget('JTextField','entry');widget('JButton','go');
+     $('#compose').click();
+     if(db){
+       function bind(index,args,targets){
+         const card=add('named');field(card,'queryId','query'+index);
+         args.forEach((a,i)=>slot(()=>card().querySelectorAll(':scope > .slot')[i],a));
+         for(const [target,col] of targets){
+           card().querySelector('[data-action=target]').click();
+           const row=()=>[...card().querySelectorAll('.result-binding')].at(-1);
+           set(row().querySelector('select'),target);set(row().querySelectorAll('select')[1],col)
+         }
+       }
+       const args=[x];if(!['Q2','Q51','Q6'].includes(name))args.push(n(name==='Q3'?3:2));
+       if(rich)args.push(['litlong','4'],['litdouble','1.0'],['litBigDecimal','8.5']);
+       bind(1,args,[['grid',0],['choices',0],['result',1]]);
+       if(rich){
+         const append=add('append','1');slot(first(append),['arrayAt',['varArray','recordRow'],n(0)]);
+         apply();select('entry');$('#compose').click();bind(2,[],[['grid',0],['choices',0],['result',0]])
+       }
+     }else if(name==='Files10'){
+       const list=add('let');field(list,'type','List');slot(first(list),['load','輸入.txt']);
+       add('sort');const opt=add('replaceOptions');slot(first(opt),['varList','value']);
+       add('clearRows');const each=add('eachLine');slot(first(each),['varList','value']);
+       const row=add('row','5');slot(first(row),['split',['varString','value2'],s(',')])
+     }else if(name==='Files11'){
+       const clear=add('clearText');field(clear,'text','log');
+       const loop=add('eachLine');slot(first(loop),['load','輸入.txt']);
+       const append=add('append','2');slot(first(append),['join',['trim',['varString','value']],s('|')]);
+       const color=add('color');field(color,'any','log');field(color,'hex','#456789');add('caret')
+     }else{
+       $('[data-action=new-method]').click();$('[data-action=new-arg]').click();
+       $('[data-action=new-local]').click();slot(()=>$('.local-def > .slot'),['addint',['varint','arg1'],['varint','arg2']]);
+       $('[data-action=new-local]').click();slot(()=>all('.local-def > .slot').at(-1),['multiplyint',['varint','part1'],n(2)]);
+       slot(()=>$('.return-def > .slot'),['varint','part2']);$('[data-action=close-method]').click();
+       const sw=add('switchText');field(sw,'match','a');slot(first(sw),x);
+       sw().querySelector('[data-action=new-case]').click();
+       set(sw().querySelector(':scope > label > input'),'b','input');
+       for(const [path,num] of [['1',2],['1c1',3],['1b',4]]){
+         const out=add('output',path);field(out,'text','result');
+         slot(first(out),['strint',['call:method1',n(num),n(2)]])
+       }
+     }
+     apply()
+   }
+   $('#save').click();await wait(()=>$('#status').textContent.includes('已儲存'));panel.dispose();
+   await clickTool('開啟 .swing.json');await wait(()=>$('#prop-className')||$('.JButton'));
+   $('button[data-mode=split]').click();clipboard=undefined;$('#copy-all').click();await wait(()=>clipboard);
+   $('#export').click();await wait(()=>$('#status').textContent.includes('已匯出')||errors.length);assert.deepEqual(errors,[]);
+   const source=path.join(cwd,name+'.java');assert.equal(fs.readFileSync(source,'utf8'),clipboard);files.push(source);panel.dispose()
+ }
+ const cp='.'+path.delimiter+path.resolve(process.env.TEST_DRIVER)+'/*';
+ execFileSync('javac',['--release','8','-encoding','UTF-8','-parameters','-cp',cp,'-d','.',...files,path.resolve(__dirname,'../test/VariantSmoke.java')],{cwd,stdio:'inherit'});
+ execFileSync('java',['-Djava.awt.headless=true','-cp',cp,'VariantSmoke'],{cwd,stdio:'inherit',timeout:60000});
+ const res=execFileSync('java',['-cp',cp,'Only','@query1','A%','2'],{cwd,encoding:'utf8'});
+ assert.match(res,/Amber/);assert(!res.includes('Blue'))
+});

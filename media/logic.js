@@ -26,6 +26,7 @@
     for (const step of steps) {
       visit(step);
       if (step.body) walk(step.body,visit);
+      if(step.cases)for(const c of step.cases)walk(c.body,visit);
       if (step.otherwise) walk(step.otherwise,visit);
     }
   }
@@ -106,10 +107,10 @@
             check(object(b)&&typeof b.op==='string','未知步驟');
             if(Object.hasOwn(blocks.statements,b.op)){
               advanced=true;
-              blocks.statement(b,{scope,declare,ref,write,note,design,event,nodes:0,inLoop,insideSwitch,last:i===items.length-1,
+              blocks.statement(b,{scope,declare,ref,write,note,design,event,serial:count,nodes:0,inLoop,insideSwitch,last:i===items.length-1,
                 resolve:n=>globals.has(n)?'_state.'+n:n,
                 child:(items,inner,alt)=>{
-                  block(items,inner||new Map(scope),depth+1,alt?path.concat((i+1)+'b'):position,inLoop||!!inner,digits,insideSwitch||b.op==='switchText');
+                  block(items,inner||new Map(scope),depth+1,alt?path.concat((i+1)+(typeof alt==='string'?alt:'b')):position,inLoop||!!inner,digits,insideSwitch||b.op==='switchText');
                   active=position.join('.');
                 }});
               continue;
