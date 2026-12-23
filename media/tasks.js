@@ -326,41 +326,411 @@
     'JTextArea.setLineWrap',
     'javax.swing.JLabel',
   );
+
+  group('集合', 'java.util.* java.math.BigDecimal');
+  add(
+    '依姓氏排序自訂物件，再比名字',
+    '物件排序|姓氏|姓氏優先|sort by surname|thenComparing',
+    'default Comparator<T> thenComparing(Comparator<? super T> other)',
+    '傳入可修改的 Person 清單，原地依姓再依名排列。用兩個欄位保留複姓。',
+    'static class Person {\n    final String family, given;\n    Person(String f, String g) { family = f; given = g; }\n}\nstatic void order(List<Person> rows) {\n    rows.sort(Comparator.comparing((Person p) -> p.family)\n        .thenComparing(p -> p.given));\n}',
+    '預設依字元順序，並非筆畫。若資料只有全名，不宜直接截第一個字當姓。',
+    'Comparator.comparing、List.sort',
+    'java.util.Comparator',
+  );
+  add(
+    '商品按價格降序，同價依名稱升冪',
+    '價格排序|售價由高到低|descending price|Comparator.reversed',
+    'default Comparator<T> reversed()',
+    '傳入商品清單並原地排序。只反轉第一個比較器，保留同價品名的順序規則。',
+    'static class Product {\n    final String name;\n    final BigDecimal price;\n    Product(String n, String p) { name = n; price = new BigDecimal(p); }\n}\nstatic void prices(List<Product> rows) {\n    rows.sort(Comparator.comparing((Product p) -> p.price)\n        .reversed().thenComparing(p -> p.name));\n}',
+    '金額請傳合法十進位字串，否則會拋 NumberFormatException。若把 reversed 放在最後會連名稱也倒序。',
+    'BigDecimal.compareTo、Comparator.thenComparing',
+    'java.util.Comparator',
+  );
+  add(
+    '刪除清單內符合條件的項目，不跳過相鄰值',
+    '刪除項目|移除空白|Iterator.remove|removeIf|remove from list',
+    'void Iterator.remove()',
+    '傳入可修改的 ArrayList，原地移除 null 或空白，回傳刪除數。',
+    'static int clean(ArrayList<String> rows) {\n    int before = rows.size();\n    Iterator<String> it = rows.iterator();\n    while (it.hasNext()) {\n        String s = it.next();\n        if (s == null || s.trim().isEmpty()) it.remove();\n    }\n    return before - rows.size();\n}',
+    '每次 next 後才可 remove 一次。增序用索引刪除會跳過下一項。只需過濾可用 rows.removeIf(s -> s == null || s.trim().isEmpty())。',
+    'ArrayList.removeIf、Iterator.next',
+    'java.util.Iterator',
+  );
+  add(
+    '搜尋清單、計數與找最大最小值',
+    'indexOf|清單尋找|統計次數|最大最小|frequency',
+    'static int Collections.frequency(Collection<?> c, Object o)',
+    '輸入不含 null 的整數清單和目標。回傳第一個索引、出現次數及上下界。',
+    'static String stats(List<Integer> list, int key) {\n    if (list.isEmpty()) return "空清單";\n    return "位置=" + list.indexOf(key) + " 次數=" + Collections.frequency(list, key)\n        + " 最小=" + Collections.min(list) + " 最大=" + Collections.max(list);\n}',
+    '找不到時 indexOf 是 -1。直接對空清單呼叫 min 或 max 會拋 NoSuchElementException。',
+    'List.contains、Collections.max、Collections.min',
+    'java.util.Collections',
+  );
+  add(
+    '用 Map 分組並去重，保留加入順序',
+    '分組去重|group by|LinkedHashMap|computeIfAbsent',
+    'default V Map.computeIfAbsent(K key, java.util.function.Function<? super K,? extends V> mappingFunction)',
+    '傳入「分類,名稱」各列，回傳分類對應的不重複名稱集合。',
+    'static Map<String, Set<String>> group(List<String> lines) {\n    Map<String, Set<String>> result = new LinkedHashMap<>();\n    for (String line : lines) {\n        String[] f = line.split(",", 2);\n        if (f.length == 2) result.computeIfAbsent(f[0].trim(), k -> new LinkedHashSet<>())\n                               .add(f[1].trim());\n    }\n    return result;\n}',
+    '只解析第一個逗號，不處理引號。要允許重複值時改用 List。',
+    'LinkedHashSet.add、Map.merge',
+    'java.util.Map',
+  );
+  add(
+    '陣列和可增刪 ArrayList 雙向轉換',
+    'List轉array|array轉ArrayList|toArray|Arrays.asList',
+    '<T> T[] List.toArray(T[] a)',
+    '傳入字串陣列，建立可增刪清單後回傳新的字串陣列。',
+    'static String[] convert(String[] input) {\n    ArrayList<String> list = new ArrayList<>(Arrays.asList(input));\n    list.add("new");\n    return list.toArray(new String[0]);\n}',
+    'Arrays.asList 回傳固定大小的檢視，直接 add 會拋 UnsupportedOperationException。int[] 不是 Integer[]。',
+    'Arrays.asList、ArrayList.add',
+    'java.util.List',
+  );
+
+  group(
+    '檔案',
+    'java.nio.file.* java.nio.charset.* java.io.* java.util.* javax.swing.* javax.swing.table.DefaultTableModel',
+  );
+  add(
+    '逐行讀取文字檔到 ArrayList 再排序',
+    '文字檔每一行|逐行讀檔排序|read file lines sort|讀檔清單排序',
+    'static List<String> Files.readAllLines(Path path, Charset cs) throws IOException',
+    '輸入 UTF-8 路徑，回傳升冪排列的可增刪清單。例如兩行 pear、apple 會得到 [apple, pear]。',
+    'static ArrayList<String> sortedLines(Path path) throws IOException {\n    ArrayList<String> rows = new ArrayList<>(Files.readAllLines(path, StandardCharsets.UTF_8));\n    if (!rows.isEmpty()) rows.set(0, rows.get(0).replaceFirst("^\\uFEFF", ""));\n    Collections.sort(rows);\n    return rows;\n}',
+    '按文字比較時 10 在 2 前面。若每行是數字，改用 rows.sort(Comparator.comparingInt(Integer::parseInt)) 並先處理空行。',
+    'Collections.sort、Files.newBufferedReader',
+    'java.nio.file.Files',
+  );
+  add(
+    '讀取多行中文檔案，安全顯示到 JLabel',
+    '多行檔到標籤|中文文字檔標籤|multiline file label|多行文字 label',
+    'void JLabel.setText(String text)',
+    '傳入小型 UTF-8 檔路徑與標籤。每行都顯示，空檔清空。請在 Swing 事件執行緒更新元件。',
+    'static void fileLines(Path path, JLabel label) throws IOException {\n    List<String> rows = Files.readAllLines(path, StandardCharsets.UTF_8);\n    StringJoiner html = new StringJoiner("<br>", "<html>", "</html>");\n    for (String s : rows) html.add(s.replace("&", "&amp;")\n        .replace("<", "&lt;").replace(">", "&gt;"));\n    label.putClientProperty("html.disable", null);\n    label.setText(rows.isEmpty() ? "" : html.toString());\n}',
+    'JLabel 不會單靠換行符換行。先跳脫外部內容再加標籤。大檔用背景執行緒讀取，改顯示在 JTextArea。',
+    'JTextArea.setText、Files.readAllLines',
+    'javax.swing.JLabel',
+  );
+  add(
+    '讀取中文檔，選擇 UTF-8 或 MS950 並移除 BOM',
+    '亂碼|編碼|Big5|MS950|BOM|BufferedReader',
+    'static BufferedReader Files.newBufferedReader(Path path, Charset cs) throws IOException',
+    '傳入路徑與已確認的舊編碼旗標。回傳逐行字串，僅移除檔首 BOM。',
+    'static ArrayList<String> decode(Path path, boolean legacy) throws IOException {\n    Charset cs = legacy ? Charset.forName("MS950") : StandardCharsets.UTF_8;\n    ArrayList<String> result = new ArrayList<>();\n    try (BufferedReader in = Files.newBufferedReader(path, cs)) {\n        String line;\n        while ((line = in.readLine()) != null) {\n            if (result.isEmpty() && line.startsWith("\\uFEFF")) line = line.substring(1);\n            result.add(line);\n        }\n    }\n    return result;\n}',
+    '這不是自動偵測。無此編碼會拋 UnsupportedCharsetException，解碼失敗可檢查 MalformedInputException。',
+    'Charset.isSupported、BufferedReader.readLine',
+    'java.nio.file.Files',
+  );
+  add(
+    '讀檔失敗時分辨路徑、權限及編碼',
+    '讀檔失敗|錯誤處理|IOException|NoSuchFileException|檔案打不開',
+    'static List<String> Files.readAllLines(Path path, Charset cs) throws IOException',
+    '傳入本機 Path，回傳內容或可顯示在狀態列的錯誤訊息。',
+    'static String tryRead(Path path) {\n    try {\n        return String.join("\\n", Files.readAllLines(path, StandardCharsets.UTF_8));\n    } catch (NoSuchFileException ex) {\n        return "找不到 " + path.toAbsolutePath();\n    } catch (AccessDeniedException ex) {\n        return "沒有讀取權限";\n    } catch (MalformedInputException ex) {\n        return "請確認檔案是否為 UTF-8";\n    } catch (IOException ex) {\n        return "讀檔失敗 " + ex.getMessage();\n    }\n}',
+    '子類別例外要放在 IOException 前面。正式程式可將內容和錯誤分開傳給呼叫端。',
+    'Path.toAbsolutePath、Files.isRegularFile',
+    'java.io.IOException',
+  );
+  add(
+    '檔案逐行分欄，依數量排序後填入表格、文字區及選單',
+    '文字檔分欄|檔案排序到JTable|檔案到下拉選單|file to combo|file to table',
+    'void JTable.setModel(javax.swing.table.TableModel dataModel)',
+    '輸入 UTF-8 小檔，每行如 pen,12。先存入物件清單，再依數量升冪更新三個元件。輸入錯誤保留舊畫面。',
+    'static class Row {\n    String name; int qty;\n    Row(String n, int q) { name = n; qty = q; }\n}\nstatic void load(Path path, JTable table, JComboBox<String> box, JTextArea area) throws IOException {\n    ArrayList<Row> rows = new ArrayList<>();\n    for (String s : Files.readAllLines(path, StandardCharsets.UTF_8)) {\n        String[] f = s.split(",", -1);\n        if (f.length != 2) throw new IOException("欄數錯誤");\n        try { rows.add(new Row(f[0].trim(), Integer.parseInt(f[1].trim()))); }\n        catch (NumberFormatException ex) { throw new IOException("數量必須是整數", ex); }\n    }\n    rows.sort(Comparator.comparingInt(r -> r.qty));\n    DefaultTableModel model = new DefaultTableModel(new String[]{"名稱", "數量"}, 0);\n    DefaultComboBoxModel<String> choices = new DefaultComboBoxModel<>();\n    StringBuilder text = new StringBuilder();\n    for (Row r : rows) {\n        model.addRow(new Object[]{r.name, r.qty});\n        choices.addElement(r.name);\n        text.append(r.name).append(" ").append(r.qty).append("\\n");\n    }\n    table.setModel(model);\n    box.setModel(choices);\n    area.setText(text.toString());\n}',
+    '只適用簡單逗號分欄，含引號或欄內逗號要用 CSV 解析器。大檔應分開背景讀取與介面更新。',
+    'String.split、DefaultTableModel.addRow、Comparator.comparingInt',
+    'javax.swing.JTable',
+  );
+
+  group('資料庫', 'java.sql.* java.util.* javax.swing.*');
+  add(
+    '將資料庫每一列的所有欄位讀成 ArrayList',
+    '結果集清單|ResultSet轉ArrayList|jdbc rows list|每列所有欄',
+    'Object ResultSet.getObject(int columnIndex) throws SQLException',
+    '傳入未呼叫 next 的查詢結果。回傳每列一個 Object[] 的清單，保留 SQL NULL，呼叫端負責關閉。',
+    'static ArrayList<Object[]> readRows(ResultSet rs) throws SQLException {\n    int width = rs.getMetaData().getColumnCount();\n    ArrayList<Object[]> rows = new ArrayList<>();\n    while (rs.next()) {\n        Object[] row = new Object[width];\n        for (int i = 0; i < width; i++) row[i] = rs.getObject(i + 1);\n        rows.add(row);\n    }\n    return rows;\n}',
+    'JDBC 欄位從 1 起算，陣列從 0 起算。每列要建立新的陣列。若只要文字，可改用 getString。',
+    'ResultSetMetaData.getColumnCount、ResultSet.wasNull',
+    'java.sql.ResultSet',
+  );
+  add(
+    'PreparedStatement 動態組合多個條件與 LIKE',
+    '多參數|選填條件|動態查詢|PreparedStatement AND LIKE|jdbc optional filters',
+    'PreparedStatement Connection.prepareStatement(String sql) throws SQLException',
+    '傳入已開啟的連線、可空白的名稱與可為 null 的數量下限，回傳符合的名稱清單。表名及欄名固定，只有條件值可由輸入提供。',
+    'static List<String> search(Connection db, String name, Integer min) throws SQLException {\n    boolean byName = name != null && !name.trim().isEmpty();\n    String sql = "SELECT Title FROM Items WHERE 1=1";\n    if (byName) sql += " AND Title LIKE ?";\n    if (min != null) sql += " AND Qty >= ?";\n    List<String> results = new ArrayList<>();\n    try (PreparedStatement q = db.prepareStatement(sql)) {\n        int p = 1;\n        if (byName) q.setString(p++, "%" + name.trim() + "%");\n        if (min != null) q.setInt(p++, min);\n        try (ResultSet rs = q.executeQuery()) {\n            while (rs.next()) results.add(rs.getString(1));\n        }\n    }\n    return results;\n}',
+    '綁定順序要和條件一致。% 與 _ 有萬用字元語意。兩個條件都空時會讀全部，必要時先拒絕。',
+    'PreparedStatement.setString、PreparedStatement.setInt',
+    'java.sql.Connection',
+  );
+  add(
+    '先清空下拉清單再重新載入查詢結果',
+    '下拉選單刷新|清除並重查|reload combo|重新載入選項|removeAllElements',
+    'void JComboBox.setModel(ComboBoxModel<E> aModel)',
+    '傳入表單已有的選單與查詢結果。先換成空模型，載入成功後再換入完成的模型，無資料或失敗不會沿用舊選項。',
+    'static void reload(JComboBox<String> box, ResultSet rs) throws SQLException {\n    box.setModel(new DefaultComboBoxModel<String>());\n    DefaultComboBoxModel<String> next = new DefaultComboBoxModel<>();\n    while (rs.next()) {\n        String value = rs.getString(1);\n        if (value != null) next.addElement(value);\n    }\n    box.setModel(next);\n}',
+    '呼叫端負責關閉 rs。若要避免兩次換模型，先建好新模型再一次替換。更新後主動呼叫下層 refresh。',
+    'DefaultComboBoxModel.addElement、JComboBox.getSelectedIndex',
+    'javax.swing.JComboBox',
+  );
+  add(
+    '選取 ComboBox 後顯示同一筆資料的其他欄位',
+    '選單對應欄位|選擇後顯示其它欄|combobox show details|ItemEvent.SELECTED',
+    'void JComboBox.addItemListener(java.awt.event.ItemListener aListener)',
+    '傳入有名稱和數量的物件選單與標籤。選單顯示名稱，標籤顯示數量。資料可由查詢逐列建立。',
+    'static class Item {\n    final String name; final int qty;\n    Item(String name, int qty) { this.name = name; this.qty = qty; }\n    public String toString() { return name; }\n}\nstatic void bind(JComboBox<Item> box, JLabel label) {\n    Runnable refresh = () -> {\n        Item item = (Item) box.getSelectedItem();\n        label.setText(item == null ? "" : Integer.toString(item.qty));\n    };\n    box.addItemListener(e -> {\n        if (e.getStateChange() == java.awt.event.ItemEvent.SELECTED\n                || box.getSelectedItem() == null) refresh.run();\n    });\n    refresh.run();\n}',
+    '適合不可編輯的 JComboBox<Item>。設計器預設為 String 型別，可改用索引對應另一個 List，須保持相同順序。Action 可能在重選時觸發。',
+    'JComboBox.getSelectedItem、ItemEvent.getStateChange',
+    'javax.swing.JComboBox',
+  );
+  add(
+    '查詢失敗時讀取 SQLException 並關閉資源',
+    'SQLState|SQLException|資料庫錯誤|關閉連線',
+    'String SQLException.getSQLState()',
+    '傳入可信任的本機 JDBC URL，回傳資料筆數或簡短錯誤訊息。連線、敘述與結果依反序關閉。',
+    'static String count(String url) {\n    try (Connection db = DriverManager.getConnection(url);\n         PreparedStatement ps = db.prepareStatement("SELECT COUNT(*) FROM Items");\n         ResultSet rs = ps.executeQuery()) {\n        return rs.next() ? Long.toString(rs.getLong(1)) : "查無資料";\n    } catch (SQLException e) {\n        return "SQLState=" + e.getSQLState() + " code=" + e.getErrorCode();\n    }\n}',
+    'SQLState 可能為 null。請先確認 JAR、工作目錄、表名與權限，不要把含密碼的連線字串寫入紀錄。',
+    'DriverManager.getConnection、SQLException.getMessage',
+    'java.sql.SQLException',
+  );
+
+  group('Swing', 'javax.swing.* java.util.List java.awt.event.*');
+  add(
+    '重建選單模型時避免連動重入，初始化只綁一次',
+    'setModel重入|連動迴圈|重複觸發|refresh combo',
+    'void JComboBox.setModel(ComboBoxModel<E> aModel)',
+    '為同一個下拉框建立一個 Binding。之後傳入清單呼叫 load，更新模型後明確更新標籤一次。',
+    'static class Binding {\n    final JComboBox<String> box; final JLabel out;\n    boolean busy;\n    Binding(JComboBox<String> b, JLabel label) {\n        box = b; out = label;\n        box.addItemListener(e -> {\n            if (!busy && e.getStateChange() == ItemEvent.SELECTED) refresh();\n        });\n    }\n    void load(List<String> values) {\n        if (busy) return;\n        busy = true;\n        try {\n            box.setModel(new DefaultComboBoxModel<>(values.toArray(new String[0])));\n            refresh();\n        } finally { busy = false; }\n    }\n    void refresh() {\n        out.putClientProperty("html.disable", Boolean.TRUE);\n        out.setText(java.util.Objects.toString(box.getSelectedItem(), ""));\n    }\n}',
+    'busy 只能擋同步且有檢查旗標的回呼。不要在 load 裡反覆 addItemListener。',
+    'ItemEvent.SELECTED、JComboBox.addActionListener',
+    'javax.swing.JComboBox',
+  );
+  add(
+    '文字欄按 Enter 或按鈕送出，判斷空白',
+    'JTextField.getText|按下Enter|輸入框取值|ActionListener',
+    'String javax.swing.text.JTextComponent.getText()',
+    '綁定一次，兩種動作共用同一段讀取與顯示邏輯。',
+    'static void submit(JTextField text, JButton go, JLabel out) {\n    out.putClientProperty("html.disable", Boolean.TRUE);\n    ActionListener action = e -> {\n        String s = text.getText().trim();\n        out.setText(s.isEmpty() ? "請輸入內容" : s);\n    };\n    text.addActionListener(action);\n    go.addActionListener(action);\n}',
+    'getText 回傳字串。不要用 == 比內容。若要在每次增刪時更新請改用 DocumentListener。',
+    'String.trim、JLabel.setText',
+    'javax.swing.text.JTextComponent',
+  );
+
+  group('流程', 'java.util.Scanner java.math.*');
+  add(
+    'Scanner 先讀整數再讀下一行',
+    'Scanner.nextLine|跳過一行|nextInt換行',
+    'String Scanner.nextLine()',
+    '傳入現有 Scanner，讀取首行整數並回傳下一行說明。資源由呼叫端管理。',
+    'static String read(Scanner in) {\n    if (!in.hasNextInt()) return "請輸入整數";\n    int n = in.nextInt();\n    if (in.hasNextLine()) in.nextLine();\n    return n + " " + (in.hasNextLine() ? in.nextLine() : "");\n}',
+    'nextInt 不會讀掉行尾。此例捨棄第一行剩餘內容。沒有下一行直接讀會拋 NoSuchElementException。',
+    'Scanner.hasNextLine、Scanner.nextInt',
+    'java.util.Scanner',
+  );
+  add(
+    '用迴圈與 BigInteger 累乘大整數',
+    '階乘|大數乘法|for迴圈|BigInteger.multiply',
+    'BigInteger BigInteger.multiply(BigInteger val)',
+    '輸入非負整數，回傳連乘結果。零次迴圈回傳一。',
+    'static BigInteger product(int n) {\n    if (n < 0) throw new IllegalArgumentException("不可為負");\n    BigInteger result = BigInteger.ONE;\n    for (long i = 2; i <= n; i++) result = result.multiply(BigInteger.valueOf(i));\n    return result;\n}',
+    'BigInteger 不可變，須接回傳值。大輸入仍會耗費記憶體及時間。',
+    'BigInteger.valueOf、BigInteger.add',
+    'java.math.BigInteger',
+  );
+  add(
+    'BigDecimal 除法與四捨五入',
+    '小數精度|金額平均|BigDecimal.divide|四捨五入',
+    'BigDecimal BigDecimal.divide(BigDecimal divisor, int scale, RoundingMode roundingMode)',
+    '輸入金額字串與正的份數，回傳保留兩位小數的文字。',
+    'static String share(String amount, int n) {\n    if (n <= 0) throw new IllegalArgumentException("份數須為正");\n    return new BigDecimal(amount).divide(BigDecimal.valueOf(n), 2, RoundingMode.HALF_UP)\n        .toPlainString();\n}',
+    '無法整除時省略捨入模式可能拋 ArithmeticException，無效字串會拋 NumberFormatException。',
+    'BigDecimal.setScale、RoundingMode.HALF_UP',
+    'java.math.BigDecimal',
+  );
+  add(
+    '方法與遞迴，拆解字串計數',
+    '遞迴終止條件|recursive method|字元出現次數',
+    'char String.charAt(int index)',
+    '輸入短字串與目標字元，回傳命中次數。每次只推進一格。',
+    'static int count(String s, char target) { return visit(s, target, 0); }\nstatic int visit(String s, char target, int i) {\n    if (i >= s.length()) return 0;\n    return (s.charAt(i) == target ? 1 : 0) + visit(s, target, i + 1);\n}',
+    '超長文字可能 StackOverflowError，請改用迴圈。char 代表一個 UTF-16 單位。',
+    'String.length、String.charAt',
+    'java.lang.String',
+  );
+  group('OOP', 'java.util.List');
+  add(
+    '介面與多型，讓不同物件共用一個方法',
+    '實作介面|覆寫方法|implements|override|polymorphism',
+    'T List.get(int index)',
+    '傳入實作 Named 的清單，呼叫各物件自己的 name。空清單回傳空字串。',
+    'interface Named { String name(); }\nstatic class Tag implements Named {\n    private final String value;\n    Tag(String text) { this.value = text; }\n    @Override public String name() { return value; }\n}\nstatic String first(List<? extends Named> items) {\n    return items.isEmpty() ? "" : items.get(0).name();\n}',
+    '介面方法實作須為 public。覆寫保留簽章，多載則更換參數。空清單取第零項會拋 IndexOutOfBoundsException。',
+    'List.isEmpty、Override',
+    'java.util.List',
+  );
+
+  const concepts = {
+    file: /檔案|檔|file|讀入文字/,
+    lines: /逐行|每一?行|多行|分行|lines|一行一行/,
+    list: /arraylist|清單|列表|list/,
+    sort: /排序|排列|排好|sort|升冪|降冪|降序|由大到小|由小到大|高到低|descending/,
+    down: /降序|降冪|由大到小|高到低|descending|reverseorder/,
+    family: /姓氏|依姓|照姓|surname/,
+    person: /物件|對象|object|person/,
+    price: /價格|售價|金額|price/,
+    remove: /刪|移除|跳過|removeif|iterator/,
+    label: /label|標籤/,
+    text: /string|字串/,
+    db: /資料庫|查詢|jdbc|resultset|sql|資料表/,
+    row: /每一?列|逐筆|每筆|每一?行|rows/,
+    column: /欄|column|細節|details/,
+    box: /combo|下拉|選單/,
+    clear: /清空|清除|重設|reset|清掉/,
+    reload: /重新|重載|重讀|刷新|reload|再載入/,
+    select: /選取|選擇|選中|點選|selected/,
+    show: /顯示|呈現|show/,
+    table: /表格|表單格|jtable|tablemodel/,
+    condition: /條件|where|參數|filters/,
+    bind: /preparedstatement|參數化/,
+    dynamic: /動態|多個|多重|選填|optional/,
+    failure: /失敗|錯誤|例外|exception|找不到檔/,
+    encoding: /編碼|亂碼|ms950|big5|bom/,
+    guard: /重入|重複觸發|重複執行|防止迴圈/,
+    model: /模型|model/,
+    split: /分欄|切割|split/,
+    area: /textarea|文字區/,
+  };
+  const intent = [
+    'list sort',
+    'list sort down',
+    'list sort person',
+    'list sort column',
+    'list',
+    'text split',
+    'text',
+    'file label show',
+    'file lines list text',
+    'file text',
+    'file area lines show',
+    'file lines',
+    'file',
+    'file failure',
+    'db',
+    'db condition bind',
+    'db box',
+    'db table show',
+    'db clear table',
+    'db',
+    'box select show label',
+    'box select',
+    'clear',
+    'reload',
+    'area show',
+    'box model',
+    'select',
+    'label lines show',
+    'family person sort list',
+    'price sort down list',
+    'remove list',
+    'list',
+    'list',
+    'list',
+    'file lines list sort',
+    'file lines label show',
+    'file encoding lines',
+    'file failure',
+    'file column split sort table box area lines',
+    'db row column list',
+    'db condition bind dynamic',
+    'box clear reload db',
+    'box select column show',
+    'db failure',
+    'box model guard',
+    'label show',
+    'lines',
+    '',
+    'price',
+    'text',
+    'person',
+  ];
   const norm = (s) =>
     s
       .normalize('NFKC')
       .toLowerCase()
       .replace(/怎麼|如何|請問|我要|[^\p{L}\p{N}]+/gu, '');
+  const index = cards.map((c, i) => {
+    if (i < 28) c.cat = i < 5 ? '集合' : i < 7 ? '文字' : i < 14 ? '檔案' : i < 20 ? '資料庫' : 'Swing';
+    const names = [c.title, ...c.aliases].map(norm);
+    const body = norm([c.api, c.tip, c.usage, c.code, ...names].join(' '));
+    const contract = c.code.match(/static (?!class )([^\n{}]+?) (\w+)\(([^)]*)\)(?: throws ([\w., ]+))? \{/);
+    c.contract = contract
+      ? [
+          '參數　' + (contract[3] || '無'),
+          '回傳　' + (contract[1] === 'void' ? 'void，直接執行操作' : contract[1]),
+          '宣告例外　' + (contract[4] || '無受檢例外'),
+        ].join('\n')
+      : '建立 Binding(box, label)，傳入 List<String> 呼叫 load。無回傳值，無受檢例外。';
+    c.complete =
+      c.imports +
+      '\n\nclass Recipe' +
+      i +
+      ' {\n' +
+      c.code
+        .split('\n')
+        .map((line) => '    ' + line)
+        .join('\n') +
+      '\n}';
+    return { c, names, body, terms: intent[i].split(' ').filter(Boolean) };
+  });
   function find(query, category = '', errors = false) {
     const q = norm(query),
       words = query.split(/\s+/).map(norm).filter(Boolean);
-    return cards
-      .filter((c) => !category || c.cat === category)
-      .map((c) => {
-        const names = [c.title, ...c.aliases].map(norm),
-          all = norm([c.api, c.tip, c.usage, c.code, ...names].join(' '));
-        const score = !q
-          ? 1
-          : names.includes(q)
-            ? 100
-            : names.some((n) => n.includes(q))
-              ? 70
-              : errors && norm(c.tip).includes(q)
-                ? 65
-                : all.includes(q)
-                  ? 50
-                  : words.every((w) => all.includes(w))
-                    ? 25
-                    : names.some((n) => n.length >= 3 && q.includes(n))
-                      ? 10
-                      : 0;
+    if (!q && query.trim()) return [];
+    const wanted = Object.entries(concepts)
+      .filter(([, re]) => re.test(q))
+      .map(([k]) => k);
+    return index
+      .filter(({ c }) => !category || c.cat === category)
+      .map(({ c, names, body, terms }) => {
+        if (!q) return { c, score: 1 };
+        const hits = terms.filter((t) => wanted.includes(t)).length;
+        const score = names.includes(q)
+          ? 500
+          : (names.some((n) => n.includes(q))
+              ? 40
+              : body.includes(q)
+                ? 20
+                : words.every((w) => body.includes(w))
+                  ? 15
+                  : names.some((n) => n.length >= 3 && q.includes(n))
+                    ? 8
+                    : 0) +
+            (errors && norm(c.tip).includes(q) ? 55 : 0) +
+            (hits && hits * 2 >= wanted.length ? hits * 32 + (hits / terms.length) * 12 : 0);
         return { c, score };
       })
-      .filter((r) => r.score)
+      .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((r) => r.c);
   }
-  const api = { cards, find };
+  function related(card) {
+    const here = index.find((x) => x.c === card);
+    if (!here) return [];
+    return index
+      .filter((x) => x !== here)
+      .map((x) => ({
+        c: x.c,
+        score: (x.c.cat === card.cat ? 2 : 0) + x.terms.filter((t) => here.terms.includes(t)).length * 3,
+      }))
+      .filter((x) => x.score)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((x) => x.c);
+  }
+  const api = { cards, find, related };
+
   if (typeof module !== 'undefined') module.exports = api;
   else root.SwingTasks = api;
 })(globalThis);
