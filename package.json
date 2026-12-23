@@ -1,6 +1,6 @@
 {
   "name": "java-swing-designer",
-  "publisher": "local-swing",
+  "publisher": "BlackWhiteTW",
   "displayName": "Swing Designer Standard 離線介面設計器",
   "description": "拖曳設計 Swing、設定外觀、組裝事件、匯出 Java 8、離線速查與本機文件檢索。",
   "version": "1.5.0",

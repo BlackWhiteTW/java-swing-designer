@@ -11,7 +11,7 @@
 | 普通版 Standard | `java-swing-designer-standard-1.5.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
 | 強化版 Enhanced | `java-swing-designer-enhanced-1.5.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
-兩版使用同一識別碼 `local-swing.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
+兩版使用同一識別碼 `BlackWhiteTW.java-swing-designer`，請擇一安裝。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
 強化版預設仍用關鍵字。在「本機文件檢索」按「啟用本機 AI 語意搜尋」後，確認並選擇事先備妥的 fastText 文字向量 `.vec` 或 `.vec.gz`。詳見[模型格式與限制](editions/usage.md)。
 
