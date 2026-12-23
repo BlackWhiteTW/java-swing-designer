@@ -26,7 +26,7 @@ function show(entry) {
     button.setAttribute('aria-pressed', String(button.dataset.id === entry.id));
   $('categoryLabel').textContent = entry.cat + '  /  ' + entry.language;
   $('title').textContent = entry.title;
-  $('description').textContent = SwingKnowledge.help(entry);
+  $('description').textContent = entry.aliases ? entry.desc : SwingKnowledge.help(entry);
   $('code').textContent = entry.code;
   $('tip').textContent = entry.tip || '';
   $('detail').scrollTop = 0;
@@ -39,13 +39,24 @@ function search() {
     $('collection').value === 'examples' && $('search').value.trim() && !category
       ? [...examples, ...SwingKnowledge.entries]
       : entries;
-  const matches = SwingKnowledge.find($('search').value, category, list);
-  $('count').textContent = matches.length + ' / ' + list.length + ' 則';
+  const mode = $('collection').value,
+    q = $('search').value;
+  const tasks = ['tasks', 'errors', 'all'].includes(mode);
+  const extra = mode === 'all' || (mode === 'tasks' && q.trim() && !category);
+  const matches = tasks
+    ? SwingTasks.find(q, category, mode === 'errors')
+    : SwingKnowledge.find(q, category, list);
+  if (extra) matches.push(...SwingKnowledge.find(q, category, [...examples, ...SwingKnowledge.entries]));
+  $('count').textContent =
+    matches.length +
+    ' / ' +
+    (extra ? SwingTasks.cards.length + examples.length + SwingKnowledge.entries.length : list.length) +
+    ' 則';
   $('results').replaceChildren();
   for (const entry of matches) {
     const button = document.createElement('button');
     button.dataset.id = entry.id;
-    button.textContent = entry.title;
+    button.textContent = mode === 'errors' ? entry.tip : entry.title;
     button.onclick = () => show(entry);
     $('results').append(button);
   }
@@ -59,6 +70,8 @@ function switchCollection() {
       : $('collection').value === 'api'
         ? SwingKnowledge.entries
         : [...examples, ...SwingKnowledge.entries];
+  if (['tasks', 'errors'].includes($('collection').value)) entries = SwingTasks.cards;
+  if ($('collection').value === 'all') entries = [...SwingTasks.cards, ...entries];
   $('category').replaceChildren(new Option('全部分類', ''));
   for (const cat of new Set(entries.map((x) => x.cat))) $('category').append(new Option(cat, cat));
   search();

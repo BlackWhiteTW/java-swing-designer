@@ -273,6 +273,11 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   await clickTool('Java 離線速查');
   await wait(()=>$('#insert') && !$('#insert').disabled);
   const count=()=>$('#results').children.length;
+  assert.equal(count(),28);
+  for(const [q,id] of ["ArrayList怎麼排序","ArrayList由大到小排序","依姓名排序","讀取檔案文字到 label","檔案逐行讀進 ArrayList<String>","檔案文字讀成 String","從資料庫把資料加進下拉選單","選擇變更連動","查詢結果放入 JTable","重設選項","資料庫查詢無結果"].map((q,i)=>[q,[0,1,2,7,8,9,16,20,17,22,18][i]])){
+    fill('#search',q,'input');assert.equal($('#results button').dataset.id,'task'+id,q);
+  }
+  $('#clear').click();fill('#collection','examples');
   assert.equal(count(),40);
   assert.equal($('#category').options.length,8);
   fill('#collection','api');assert(count()>=331);

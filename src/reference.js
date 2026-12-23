@@ -36,7 +36,8 @@ function register(vscode, media, webviewHtml, report) {
           await view.postMessage({kind:'entries',entries});
           return update();
         }
-        const entry = entries.find(e=>e.id === message?.id)||require('../media/knowledge').entries.find(e=>e.id===message?.id);
+        const task=require('../media/tasks').cards.find(e=>e.id===message?.id);
+        const entry = task||entries.find(e=>e.id === message?.id)||require('../media/knowledge').entries.find(e=>e.id===message?.id);
         if (!entry) return;
         if (message.kind === 'copy') {
           await vscode.env.clipboard.writeText(entry.code);
@@ -47,6 +48,10 @@ function register(vscode, media, webviewHtml, report) {
         if (!dest) return status('請先在旁邊開啟 Java 檔並放置游標');
         if (dest.selections.length !== 1 || !dest.selection.isEmpty)
           return status('請取消選取並只保留一個游標，避免覆蓋文字');
+        if(task){
+          const confirm=await ui.showWarningMessage('將預覽中的方法插入 '+path.basename(dest.document.uri.fsPath)+'？',{modal:true,detail:task.imports+'\n（請自行加入 import）\n'+task.code},'插入');
+          if(confirm!=='插入'||editor()!==dest||!dest.selection.isEmpty||dest.selections.length!==1)return status('已取消插入');
+        }
         const snippet = new vscode.SnippetString().appendText(entry.code);
         const ok = await dest.insertSnippet(snippet, dest.selection.active);
         return status(ok ? '已插入 ' + path.basename(dest.document.uri.fsPath) + '，可用復原取消' :
