@@ -28,6 +28,13 @@
       button.title='複製 '+snippet;
       button.onclick=()=>copy(snippet);
     }
+    const tips=node('details',box);
+    node('summary',tips,'Java 8 API · '+c.type);
+    for(const e of SwingKnowledge.entries.filter(x=>x.type===c.type)){
+      const item=node('details',tips);node('summary',item,e.title);
+      node('p',item,SwingKnowledge.help(e)+' '+e.tip);
+      node('button',item,'複製範例').onclick=()=>copy(e.code)
+    }
   }
 
   // Only tokenize for coloring. Source ownership comes from the generator.

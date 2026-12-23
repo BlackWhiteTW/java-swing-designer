@@ -11,6 +11,7 @@
 <header>
   <div class="heading"><h1>Java 離線速查</h1><span id="count" aria-live="polite"></span></div>
   <div class="filters">
+    <select id="collection" aria-label="資料集"><option value="examples">通用範例</option><option value="api">API 與語法</option><option value="all">全部</option></select>
     <input id="search" type="search" aria-label="搜尋範例" placeholder="搜尋名稱、關鍵字、程式碼…" autofocus>
     <select id="category" aria-label="分類"><option value="">全部分類</option></select>
     <button id="clear">清除</button>
@@ -33,5 +34,7 @@
   <p id="empty" hidden>找不到符合的範例。請減少關鍵字或清除篩選。</p>
 </main>
 <footer id="status" role="status">正在載入本機範例…</footer>
+<script nonce="{{nonce}}" src="{{file:api.js}}"></script>
+<script nonce="{{nonce}}" src="{{file:knowledge.js}}"></script>
 <script nonce="{{nonce}}" src="{{file:reference.js}}"></script>
 </body></html>

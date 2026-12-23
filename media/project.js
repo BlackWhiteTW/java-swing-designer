@@ -39,7 +39,7 @@ function projectSettings(d, apply) {
   node(
     'p',
     config,
-    '僅 SELECT。請使用測試副本與相對檔名。介面模式在事件中加入「執行查詢」，獨立查詢讀取第一個命令列參數。'
+    '僅 SELECT。請使用測試副本與相對檔名。新增命名查詢後，在事件中加入「執行命名查詢」並設定參數和結果目標。獨立程式可用 @查詢名 加上各參數。'
   );
   for (const [k, title] of Object.entries({
     file: '檔名',
@@ -98,7 +98,7 @@ function projectSettings(d, apply) {
   const named = node('section', config);
   function renderQueries() {
     named.replaceChildren();
-    node('h2', named, '命名查詢 · 條件自上而下合併，可輸入 表名.欄名');
+    node('h2', named, '命名查詢 · 條件自上而下合併，可輸入 表名.欄名。已綁定的查詢要改參數個數或型別時，請先新增查詢，再切換事件。');
     for (const [index, q] of (db.queries || []).entries()) {
       const row = node('fieldset', named);
       row.className = 'query-form';

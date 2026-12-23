@@ -15,6 +15,7 @@ public class VariantSmoke {
         JComboBox<String> choices=new JComboBox<>();
         JTable grid=new JTable(0,2);
         JTextField entry=new JTextField(name.equals("Q2")?"Amber":"A%");
+        if (name.equals("Q6")||name.equals("Q9")) entry.setText("%");
         JTextArea log=new JTextArea();
         ui.put("go",go);ui.put("result",result);ui.put("choices",choices);
         ui.put("grid",grid);ui.put("entry",entry);ui.put("log",log);
@@ -38,8 +39,13 @@ public class VariantSmoke {
                 check(log.getForeground().getRGB()==0xff456789,"color");
             }
         }else{
-            go.doClick(0);
-            int n=name.equals("Q3")?2:1;
+            if (name.equals("Q8")) {
+                for(KeyListener k:entry.getKeyListeners())
+                    k.keyReleased(new KeyEvent(entry,KeyEvent.KEY_RELEASED,0,0,KeyEvent.VK_A,'a'));
+            } else go.doClick(0);
+            int n=name.equals("Q3")?2:name.equals("Q9")?3:1;
+            if(name.equals("Q9"))check("Grey".equals(grid.getValueAt(0,0))&&"Blue".equals(grid.getValueAt(2,0)),"ordered");
+            if(name.equals("Q6"))check("shared".equals(grid.getValueAt(0,0)),"distinct");
             check(grid.getRowCount()==n&&choices.getItemCount()==n,name+" filtered");
             check(!result.getText().isEmpty(),name+" mapped");
             if(name.equals("Q7"))check("Warm".equals(result.getText()),"join");
@@ -59,8 +65,9 @@ public class VariantSmoke {
         Path file=Paths.get("資料 file.accdb");
         try(Database db=DatabaseBuilder.create(Database.FileFormat.V2010,file.toFile())){
             Table a=new TableBuilder("Stock").addColumn(new ColumnBuilder("Title",DataType.TEXT))
-                .addColumn(new ColumnBuilder("Qty",DataType.LONG)).addColumn(new ColumnBuilder("Cost",DataType.DOUBLE)).toTable(db);
-            a.addRow("Amber",2,2.5);a.addRow("Blue",3,5.0);a.addRow("Grey",1,9.0);
+                .addColumn(new ColumnBuilder("Qty",DataType.LONG)).addColumn(new ColumnBuilder("Cost",DataType.DOUBLE))
+                .addColumn(new ColumnBuilder("Family",DataType.TEXT)).addColumn(new ColumnBuilder("GroupId",DataType.LONG)).toTable(db);
+            a.addRow("Amber",2,2.5,"shared",1);a.addRow("Blue",3,5.0,"shared",1);a.addRow("Grey",1,9.0,"shared",1);
             Table b=new TableBuilder("Tags").addColumn(new ColumnBuilder("NumberId",DataType.LONG))
                 .addColumn(new ColumnBuilder("Category",DataType.TEXT)).toTable(db);
             b.addRow(2,"Warm");

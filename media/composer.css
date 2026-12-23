@@ -38,3 +38,4 @@
 @media(max-width:950px){.logic-grid {grid-template-columns:135px minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,1fr)} .toolbox {grid-row:1/3}}
 .grip {font-size:11px;cursor:grab;color:var(--muted);padding:4px} #watch {white-space:pre-wrap;overflow-wrap:anywhere}
 .grip {display:inline-block;white-space:nowrap} .slot>button {margin:2px;font-size:11px;padding:2px 4px}
+.api-hints pre {white-space:pre-wrap;overflow-wrap:anywhere}.api-hints details {padding:5px 0;border-bottom:1px solid var(--edge)}.api-hints summary,.method-editor summary {cursor:pointer}

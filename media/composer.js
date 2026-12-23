@@ -472,6 +472,99 @@
     }
 
     let openedMethod = -1;
+    function suggestions() {
+      const details = el(editor, 'details');
+      details.className = 'api-hints';
+      el(details, 'summary', '依元件、事件與變數查 API');
+      const search = el(details, 'input');
+      search.placeholder = '例如 setText、檔案讀取、字串轉整數';
+      const available = new Set([owner.type, ...(design.state || []).map((x) => x.type)]);
+      for (const step of draft[event] || []) {
+        const t = step.type || { int: 'int', read: 'String' }[step.op];
+        if (t) available.add(t);
+      }
+      const types = el(details, 'select');
+      const eventType = {
+        keyTyped: 'KeyEvent',
+        keyReleased: 'KeyEvent',
+        action: 'ActionEvent',
+        item: 'ItemEvent',
+        document: 'Document',
+        closing: 'JFrame',
+      }[event];
+      available.add(eventType);
+      options(
+        types,
+        [
+          ['', '全部'],
+          ...[...available].map((x) => [
+            {
+              List: 'ArrayList',
+              Array: 'Arrays',
+              Set: 'LinkedHashSet',
+              int: 'Integer',
+              double: 'Double',
+              long: 'Long',
+              Ints: 'ArrayList',
+            }[x] || x,
+            x,
+          ]),
+        ],
+        owner.type
+      );
+      const result = el(details, 'div');
+      function show() {
+        result.replaceChildren();
+        const matches = SwingKnowledge.find(search.value).filter(
+          (e) => !types.value || e.type === types.value
+        );
+        if (!matches.length) el(result, 'p', '沒有相符項目，可切換「全部」。');
+        for (const e of matches.slice(0, 12)) {
+          const box = el(result, 'details');
+          el(box, 'summary', e.title + ' · ' + e.desc);
+          el(box, 'pre', SwingKnowledge.help(e) + '\n' + e.tip + '\n\n' + e.code);
+          button(box, '複製範例', () => SwingPreview.copy(e.code), 'api-copy');
+          const op = {
+            getText: 'read',
+            setText: 'output',
+            setEnabled: 'enable',
+            append: 'append',
+            setForeground: 'color',
+            setBackground: 'bg',
+            setSelected: 'select',
+            setSelectedIndex: 'chooseIndex',
+            setCaretPosition: 'caret',
+            setModel: 'replaceOptions',
+            addRow: 'row',
+            clearSelection: 'clearChoice',
+            consume: 'consume',
+          }[e.name];
+          if (
+            op &&
+            (e.type === owner.type || (op === 'consume' && eventType === 'KeyEvent')) &&
+            !(event === 'document' && ['append', 'output'].includes(op)) &&
+            !(
+              owner.type === 'JComboBox' &&
+              ['item', 'action'].includes(event) &&
+              ['chooseIndex', 'replaceOptions'].includes(op)
+            ) &&
+            (!B.statements[op] ||
+              B.statements[op][2]
+                .split(' ')
+                .every((k) => !B.controls[k] || B.controls[k].includes(owner.type))) &&
+            (op !== 'read' || logic.textTypes.includes(owner.type))
+          )
+            button(box, '附加「' + names[op] + '」', () => insert?.(op, owner.name), 'hint-insert');
+        }
+      }
+      search.oninput = () => {
+        if (search.value) types.value = '';
+        show();
+      };
+      types.onchange = show;
+      show();
+    }
+
     function methodEditor() {
       const area = el(editor, 'details');
       area.className = 'method-editor';
@@ -752,7 +845,7 @@
       const vars = (...types) =>
         [...scope].filter(([, t]) => types.includes(t)).map(([n, t]) => [n, n + ' · ' + t]);
       const first = (...types) => vars(...types)[0]?.[0] || '';
-      function add(kind, at = steps.length, auto = false) {
+      function add(kind, at = steps.length, auto = false, preferred) {
         if (!permitted(kind)) {
           message.textContent = '請先啟用資料庫模式或選擇符合條件的巢狀位置';
           return;
@@ -804,10 +897,13 @@
               targets: [],
             });
           }
+          if (preferred)
+            for (const key of ['any', 'choice', 'check', 'area', 'text', 'table', 'source'])
+              if (Object.hasOwn(b, key)) b[key] = preferred;
           steps.splice(at, 0, b);
         });
       }
-      if (!prefix) insert = (k) => add(k, steps.length, true);
+      if (!prefix) insert = (k, preferred) => add(k, steps.length, true, preferred);
       steps.forEach((step, i) => {
         const pos = prefix ? prefix + '.' + (i + 1) : String(i + 1);
         const card = el(area, 'div', undefined, 'logic-step');
@@ -921,7 +1017,7 @@
         tools,
         '工具箱插入此處',
         () => {
-          insert = (k) => add(k, steps.length, true);
+          insert = (k, preferred) => add(k, steps.length, true, preferred);
           message.textContent = '工具箱將加入 ' + (prefix || '事件') + ' 末端（一次）';
           search.focus();
         },
@@ -983,6 +1079,7 @@
         item: '選取或取消選取時執行。切換下拉選項可能觸發兩次。',
       };
       el(editor, 'p', help[event]);
+      suggestions();
       methodEditor();
       if (textControls.length) connect(steps);
       const reuse = design.components.flatMap((c) =>

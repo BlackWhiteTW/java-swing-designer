@@ -71,7 +71,14 @@ with sync_playwright() as pw:
     p.click('[data-action=extract]')
     assert '_fn_cleanText' in p.inner_text('#logic-code')
     p.click('[data-kind=output]')
-    p.drag_and_drop('[data-op=let] > .slot > .grip','[data-op=output] > .slot > .grip')
+    src=p.locator('[data-op=let] > .slot > .grip')
+    dst=p.locator('[data-op=output] > .slot > .grip')
+    dst.evaluate("e=>e.scrollIntoView({block:'center'})")
+    src.hover()
+    p.mouse.down()
+    target=dst.bounding_box()
+    p.mouse.move(target['x']+14,target['y']+10,steps=18)
+    p.mouse.up()
     assert p.input_value('[data-op=output] .slot select')=='call:cleanText'
     p.set_viewport_size({'width':740,'height':680})
     p.locator('[data-op=let] > .slot > [data-action=copy-slot]').press('Enter')
@@ -93,6 +100,14 @@ with sync_playwright() as pw:
     assert len(xs)==2 and xs[0]==xs[1]
     print('PASS Chromium · custom method, typed expression drop, rename, multi-select alignment')
 
+    p.click('#compose')
+    p.click('.api-hints > summary')
+    p.fill('.api-hints input','JButton.setText')
+    p.locator('.api-hints details summary').first.click()
+    p.locator('[data-action=hint-insert]').first.click()
+    assert p.input_value('[data-op=output] [data-field=text]')=='button2'
+    p.click('[data-action=cancel]')
     assert not errors,errors
+    print('PASS Chromium · contextual API lookup and insertion')
     print('PASS Chromium · nested panels, double-click, toolbox drag, typed slots, step trace, keyboard, preview, narrow layout')
     browser.close()

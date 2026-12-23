@@ -275,6 +275,16 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   const count=()=>$('#results').children.length;
   assert.equal(count(),40);
   assert.equal($('#category').options.length,8);
+  fill('#collection','api');assert(count()>=331);
+  for(const [term,title] of [['文字改變','Document.addDocumentListener'],['BigDecimal.divide','BigDecimal.divide'],['下拉','JComboBox'],['setInt','PreparedStatement.setInt'],['進位','Integer.parseInt']]){
+    fill('#search',term,'input');assert($('#results').textContent.includes(title),term)
+  }
+  fill('#search','ArrayList.remove','input');
+  assert($('#results').textContent.includes('remove(int)')&&$('#results').textContent.includes('remove(Object)'));
+  assert.match($('#description').textContent,/Java SE 8 API/);
+  const sample=$('#code').textContent;$('#copy').click();await wait(()=>clipboard===sample);
+  assert($('#insert').disabled);
+  $('#clear').click();fill('#collection','examples');
   fill('#category','Swing GUI');
   assert.equal(count(),8);
   fill('#search','JTable','input');
@@ -1052,7 +1062,35 @@ if (process.env.TEST_DRIVER)
     assert.equal(fs.readFileSync(path.join(ran, 'Query.class')).readUInt16BE(6), 52);
     if (path.dirname(ran) === os.tmpdir() && path.basename(ran).startsWith('Swing-test-'))
       fs.rmSync(ran, { recursive: true, force: true });
+    $('#project').click();
+    fill('#settings [data-key=filter]', 'Name');
+    fill('#settings [data-key=operator]', 'LIKE');
+    const press = title => [...win.document.querySelectorAll('#settings button')].find(b=>b.textContent.includes(title)).click();
+    press('新增命名查詢');
+    press('＋ 條件');
+    const last = '.filter-row + .filter-row ';
+    fill(last+'[data-key=column]', 'Qty');
+    fill(last+'[data-key=operator]', '>=');
+    fill(last+'[data-key=type]', 'int');
+    assert(!$('#settings .primary').disabled);
+    $('#settings .primary').click();
+    queue.push(jdk, path.resolve(process.env.TEST_DRIVER), db);
+    const values = ['B%', '2'];
+    api.window.showQuickPick = async list => list.find(x=>x==='query1');
+    api.window.showInputBox = async () => values.shift();
+    output = '';
+    $('#run').click();
+    await wait(() => output || errors.length);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(values, []);
+    assert.match(output,/Blue, 3/);
+    assert.doesNotMatch(output,/Amber|Blue, 1/);
+    assert(!fs.existsSync(path.join(ran, '_input.args')));
+    assert.deepEqual(fs.readFileSync(db), before);
+    if (path.dirname(ran) === os.tmpdir() && path.basename(ran).startsWith('Swing-test-'))
+      fs.rmSync(ran, { recursive: true, force: true });
     panel.dispose();
+    console.log('PASS named query with two prompted parameters');
     console.log('PASS schema → DB-only → RunDesign → real local JDK + five JARs');
   });
 
@@ -1115,12 +1153,12 @@ if(process.env.TEST_DRIVER)test('typed queries, joins, empty refresh, file model
        click('#settings','新增命名查詢')
      }
      if(name==='Q9')key($('.query-form'),'order','Qty');
-     if(name==='Q6')$('.query-form [data-key=distinct]').click();
-     if(name==='Q8')$('.query-form [data-key=order]').focus();
+     if(name==='Q6'){key($('.query-form'),'columns','Family,GroupId');$('.query-form [data-key=distinct]').click()}
      const ok=$('#settings .primary');assert(!ok.disabled,name+all('#settings p').at(-1).textContent);ok.click()
    }
    if(!only){
      widget('JLabel','result');widget('JTable','grid');widget('JComboBox','choices');widget('JTextArea','log');widget('JTextField','entry');widget('JButton','go');
+     if(name==='Q8')select('entry');
      $('#compose').click();
      if(db){
        function bind(index,args,targets){
@@ -1132,7 +1170,7 @@ if(process.env.TEST_DRIVER)test('typed queries, joins, empty refresh, file model
            set(row().querySelector('select'),target);set(row().querySelectorAll('select')[1],col)
          }
        }
-       const args=[x];if(!['Q2','Q51','Q6'].includes(name))args.push(n(name==='Q3'?3:2));
+       const args=[x];if(!['Q2','Q51','Q6'].includes(name))args.push(n(name==='Q3'?3:name==='Q9'?1:2));
        if(rich)args.push(['litlong','4'],['litdouble','1.0'],['litBigDecimal','8.5']);
        bind(1,args,[['grid',0],['choices',0],['result',1]]);
        if(rich){

@@ -36,7 +36,7 @@ function register(vscode, media, webviewHtml, report) {
           await view.postMessage({kind:'entries',entries});
           return update();
         }
-        const entry = entries.find(e=>e.id === message?.id);
+        const entry = entries.find(e=>e.id === message?.id)||require('../media/knowledge').entries.find(e=>e.id===message?.id);
         if (!entry) return;
         if (message.kind === 'copy') {
           await vscode.env.clipboard.writeText(entry.code);

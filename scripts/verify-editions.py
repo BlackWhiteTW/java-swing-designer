@@ -27,6 +27,7 @@ def verify(filename, enhanced):
                 assert not re.search(rb"fetch\(|XMLHttpRequest|child_process|node:https?|new WebSocket", data), key
             if key.endswith(".html"):
                 assert b"connect-src 'none'" in data and b"script-src 'nonce-" in data, key
+        assert {"media/api.js","media/knowledge.js"}.issubset(files)
         print(Path(filename).name, manifest["displayName"], len(paths), "entries OK")
         return files, manifest
 

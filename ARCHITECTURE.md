@@ -57,7 +57,7 @@
 
 ## 1.5.0 操作驗收對照
 
-- media/blocks.js 定義型別插槽、敘述、查詢與單參數純方法。media/logic.js 驗證作用域、事件擁有者與引用，保存每行對應的步驟，media/generator.js 產出 Java 與定位資料。v1 設計可加 state、methods、database。面板容器可巢狀並指定 BorderLayout 的 region 或 BoxLayout 軸向。
+- media/blocks.js 定義型別插槽、敘述、查詢與多參數純方法。media/logic.js 驗證作用域、事件擁有者與引用，保存每行對應的步驟，media/generator.js 產出 Java 與定位資料。v1 設計可加 state、methods、database。面板容器可巢狀並指定 BorderLayout 的 region 或 BoxLayout 軸向。
 - media/trace.js 是獨立的受限逐步直譯器。每次按鈕推進一次，不編譯程式，不存取檔案或資料庫。超過運算上限或遇不支援操作會停止。
 - src/runner.js 在信任的本機工作區以 ProcessExecution 直接啟動所選 JDK。src/RunDesign.java 以 JavaCompiler 編譯單一原始檔，停用 annotation processing，依 _source.map 印出診斷位置。指定測試副本複製到全新目錄，結構讀取結束後清理，主動執行的工作目錄留給使用者檢查。五個 JAR 在載入前檢查 manifest，拒絕外加 Class-Path。檢查不能證明來源可信，未知來源的 JAR 不可執行。
 - src/export.js 初次匯出使用 wx。同名先比對，更新時再次確認磁碟內容和未存編輯，原件移到唯一備份目錄，重新核對後以 wx 建立替代檔。備份保留。沒有手寫區塊合併。
@@ -95,3 +95,34 @@
 | 28 | 去重、逐行寫檔、讀回計數 |
 
 另驗證獨立 JDBC 輸出與 schema 取得。測試 06、11、28 分別使用不同的合成檔案。各設計均重新建立。Chromium 測試由 scripts/chromium.py 在無外部網路資源的模擬 Webview 內驅動。自訂方法、巢狀面板、事件拖放、同型別運算式複製、窄窗鍵盤操作和多選有個別檢查。未在原生 Windows、低階電腦或實際課程網站驗收。
+
+## 新增驗收與資料來源
+
+另有 13 個從空白開始的設計，沿用側欄、Webview 表單、存檔、重開及匯出路徑。test/VariantSmoke.java 在合成的 Stock、Tags 表和 UTF-8 文字檔上驗收。兩組共 41 個設計，只驗證列出的行為。
+
+| 設計 | 主要檢查 |
+|---|---|
+| Only | 獨立 JDBC 命令列使用兩個參數。另以 Query 測試「編譯執行」選擇命名查詢並輸入兩個值 |
+| Q2、Q3 | 等值及 LIKE OR 數量下限 |
+| Q4 | 五個型別化參數、兩個事件切換查詢、三個結果目標及逐筆處理、空結果清空與重查 |
+| Q51、Q52 | LIKE、LIKE AND 數量下限 |
+| Q6、Q7 | 重複資料去重、兩表等值 INNER JOIN 及雙條件 |
+| Q8、Q9 | keyReleased 帶入條件、兩參數與三列遞增排序 |
+| Files10、Files11 | 兩次讀檔、排序、重建選項及表格、清空後逐行整理追加、色彩及游標 |
+| Methods | 兩個參數、兩個局部計算、回傳、兩個 case 和 default |
+
+scripts/api-data.cjs 維護自寫的範例、說明和提醒。執行 `node scripts/generate-api.cjs` 時會分組編譯以檢查匯入，並透過 scripts/Resolve.java 和 javac 的 `--release 8` 解析多載、實際宣告者、參數、呼叫方式、範例回傳型別與宣告例外。產物 media/api.js 不依賴網路或 JDK。media/knowledge.js 提供語法條目、同義詞及排序。test/knowledge.test.js 會重建比對每筆簽章、檢查名稱和繁中用途可搜尋、測試下列分類並編譯語法範例。這些檢查無法代替每個 API 的實際環境測試。
+
+| 分類 | API 數量 | 檢查詞及代表項目 |
+|---|---:|---|
+| 基礎與數學 | 32 | 輸入、Scanner.nextInt |
+| 文字與正規表示式 | 35 | 子字串、String.substring |
+| 大數與精度 | 27 | 四捨五入、BigDecimal.setScale |
+| 集合與演算法 | 48 | 不重複、LinkedHashSet.add |
+| 物件與執行緒 | 3 | 執行緒、Thread.start |
+| 檔案與路徑 | 21 | 讀檔、Files.readAllLines |
+| Swing | 116 | 文字改變、Document.addDocumentListener |
+| JDBC | 30 | 查詢、PreparedStatement.executeQuery |
+| 另列語法及查詢主題 | 17 + 2 則 | 繼承、extends、SQL、UCanAccess |
+
+核對來源包含 [Java SE 8 API](https://docs.oracle.com/javase/8/docs/api/)、[Java SE 8 語言規格](https://docs.oracle.com/javase/specs/jls/se8/html/index.html) 與 OpenJDK 內附 Java SE 8 簽章。IDE 內查閱不會開啟外部連線。
