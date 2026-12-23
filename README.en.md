@@ -28,7 +28,7 @@ The CPU engine averages normalized word embeddings, matches known Chinese words 
 ### Start from the sidebar
 
 1. Click the window icon for **Java Swing Designer** in the VS Code Activity Bar on the left. If hidden, right-click the Activity Bar and check Java Swing Designer.
-2. Click 建立 Swing 設計 to create a design or 開啟 .swing.json to open one. Java 離線速查 opens the offline reference, 本機文件檢索 searches local files and Access / JDBC 連線助手 opens the connection assistant. The last row shows your edition and version.
+2. Click 建立 Swing 設計 to create a design or 開啟 .swing.json to open one. Java 速查 opens the offline reference, 本機文件檢索 searches local files and Access / JDBC 連線助手 opens the connection assistant. The last row shows your edition and version.
 3. 事件與程式邏輯 is a hint. Select a supported component in the designer, then click 組裝事件邏輯 or 編輯事件步驟 on the right. The existing Ctrl+Shift+P commands remain available.
 
 ## 1. Swing designer
@@ -70,7 +70,9 @@ java -Djava.io.tmpdir=. -cp ".;driver\*" MainForm
 
 ### Look up a task
 
-Java 離線速查 opens on 我要做什麼. Try descending, file to label or JDBC table. The 28 Chinese cards include signatures, imports, Java 8 methods, pitfalls and sources. Insert methods inside the class outside existing methods, confirm insertion and add imports separately. Switch to 函式／類別與語法 for overloads or 常見錯誤 for pitfalls.
+Open Java 速查 beside a Java editor for 51 built-in task cards. No files, index or model are required to browse. Try “read file lines sort”, “descending price”, “jdbc rows list” or `ArrayList.remove`. Follow related tasks, API terms or category buttons. Recent items and favorites last only until the panel closes.
+
+Copy the entire Java 8 example class, imports or class members separately. Example classes compile without a main method. To insert members, place a single cursor inside a visible Java class outside existing methods, confirm the preview and add imports separately. File and Access examples need your own test data and any relevant drivers when executed.
 
 ### Connect a text field to a label
 
@@ -135,7 +137,7 @@ An event supports 48 steps and five levels including the root. The legacy charac
 
 Search adds BM25 ranking, prefixes, CamelCase, dotted names, CJK bigrams and trigrams, manual aliases, highlights and copying. Filter by filename, extension, presence of Chinese or English, topic, control or event. Text filters use literal passage content. Refresh reuses unchanged passages.
 
-In **Java 離線速查**, select 函式／類別與語法 for 312 Java 8 overloads and constructors plus 19 language and database topics. Try 文字改變, 四捨五入 or `ArrayList.remove`. Compare parameters, return values, invocation type, declared exceptions, imports and tips. Entries name the declaring class. Generic return types follow the example. Copy API examples and adapt imports, exception handling and resource cleanup to the calling context.
+In **Java 速查**, select 函式／類別與語法 for 312 Java 8 overloads and constructors plus 19 language and database topics. Try 文字改變, 四捨五入 or `ArrayList.remove`. Compare parameters, return values, invocation type, declared exceptions, imports and tips. Entries name the declaring class. Generic return types follow the example. Copy API examples and adapt imports, exception handling and resource cleanup to the calling context.
 
 Select a control and open Java 8 API or expand 依元件、事件與變數查 API in the composer. Typing searches all types. Filter again by type if needed. Use 附加 where a corresponding block exists, such as setText on a button. Fill the slots and review the preview.
 

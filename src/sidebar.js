@@ -17,7 +17,7 @@ function register(vscode, edition) {
   const rows = [
     item('建立 Swing 設計', 'new-file', '選擇新設計檔的儲存位置', 'new'),
     item('開啟 .swing.json', 'folder-opened', '開啟本機 Swing 設計檔', 'open'),
-    item('Java 離線速查', 'book', '瀏覽、複製或插入 Java 範例', 'reference'),
+    item('Java 速查', 'book', '離線查閱內建 Java 8 任務、API 與錯誤說明，並排開啟', 'reference'),
     item('本機文件檢索', 'search', '選擇本機資料夾或檔案後搜尋', 'library'),
     item('Access / JDBC 連線助手', 'database', '檢查驅動程式並建立連線範例', 'access'),
     events,

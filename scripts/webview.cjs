@@ -271,17 +271,62 @@ test('offline reference: filters, copy, insert and guard rails',async()=>{
   ui.visibleTextEditors=[dest];
   ui.onDidChangeActiveTextEditor=fn=>{active=fn;return {dispose(){active=null;}};};
   ui.onDidChangeVisibleTextEditors=fn=>{visibility=fn;return {dispose(){visibility=null;}};};
-  await clickTool('Java 離線速查');
+  const savedPanel=ui.createWebviewPanel;
+  let aside;
+  ui.createWebviewPanel=(type,title,column,options)=>{
+    assert.equal(type,'swingDesigner.reference');aside=column;
+    return savedPanel(type,title,column,options);
+  };
+  await clickTool('Java 速查');
+  ui.createWebviewPanel=savedPanel;
   await wait(()=>$('#insert') && !$('#insert').disabled);
+  assert.equal(aside,api.ViewColumn.Beside);
   const count=()=>$('#results').children.length;
-  assert.equal(count(),28);
+  assert.equal(count(),51);
+  for(const card of require(path.join(root,'media/tasks')).cards){
+    $('[data-id="'+card.id+'"]').click();
+    assert.equal($('#completeCode').textContent,card.complete);
+    assert($('#description').textContent && $('#contract').textContent && $('#tip').textContent);
+    assert.equal($('#source').textContent,card.source);
+  }
+  for(const name of ['集合','文字','檔案','流程','OOP','Swing','資料庫','排錯']){
+    $('#shortcuts [data-group="'+name+'"]').click();assert(count()>0);
+    if(name==='排錯')assert.equal($('#collection').value,'errors');
+    else assert.equal($('#category').value,name);
+  }
+  fill('#collection','tasks');
+  for(const [q,id] of Object.entries(require('../test/reference-queries.json'))){
+    fill('#search',q,'input');assert.equal($('#results button').dataset.id,'task'+id,q);
+    $('#results button').click();
+    assert($('#completeCode').textContent.includes('class Recipe'+id));
+    assert($('#contract').textContent.includes('回傳'));
+    assert($('#source').textContent.startsWith('https://docs.oracle.com/javase/8/docs/api/'));
+  }
+  $('#star').click();fill('#search','','input');fill('#collection','stars');
+  assert.equal(count(),1);assert.equal($('#results button').dataset.id,'task36');
+  fill('#collection','recent');assert.equal(count(),12);
+  const expected=$('#related [data-recipe]').dataset.recipe;$('#related [data-recipe]').click();
+  assert.equal($('#results button').dataset.id,expected);
+  $('#categoryLabel').click();assert($('#category').value);
+  fill('#collection','tasks');
+  fill('#search','檔案讀入每一行清單排序','input');assert.equal($('#results button').dataset.id,'task34');
+  $('#copyClass').click();await wait(()=>clipboard===$('#completeCode').textContent);
+  $('#copyImports').click();await wait(()=>clipboard===$('#before').textContent.split('\n\n')[0]);
+  $('#related [data-term]').click();assert.equal($('#search').value,'Collections.sort');assert(count());
+  fill('#collection','tasks');fill('#search','ArrayList.remove','input');
+  assert.match($('#title').textContent,/ArrayList.remove/);assert($('#insert').disabled);
+  fill('#search','java.util.ArrayList.remove','input');assert.match($('#title').textContent,/ArrayList.remove/);
+  fill('#search','沒這個功能xyz987','input');assert.equal(count(),0);assert(!$('#empty').hidden);
+  const hints=win.document.querySelectorAll('#empty button');hints[hints.length-1].click();
+  assert.equal($('#results button').dataset.id,'task17');
+
   for(const [q,id] of ["ArrayList怎麼排序","ArrayList由大到小排序","依姓名排序","讀取檔案文字到 label","檔案逐行讀進 ArrayList<String>","檔案文字讀成 String","從資料庫把資料加進下拉選單","選擇變更連動","查詢結果放入 JTable","重設選項","資料庫查詢無結果"].map((q,i)=>[q,[0,1,2,7,8,9,16,20,17,22,18][i]])){
     fill('#search',q,'input');assert.equal($('#results button').dataset.id,'task'+id,q);
   }
   const warn=ui.showWarningMessage;let accept=false;
-  ui.showWarningMessage=async(_,o)=>{assert(o.modal&&o.detail.includes($('#code').textContent));return accept?'插入':undefined};
+  ui.showWarningMessage=async(_,o)=>{assert(o.modal&&o.detail.includes($('#code').textContent.replace(/^    /gm,'')));return accept?'插入':undefined};
   $('#insert').click();await wait(()=>$('#status').textContent.includes('已取消'));assert.equal(inserted.length,0);
-  accept=true;$('#insert').click();await wait(()=>inserted.length===1);assert.equal(inserted.pop(),$('#code').textContent);ui.showWarningMessage=warn;
+  accept=true;$('#insert').click();await wait(()=>inserted.length===1);assert.equal(inserted.pop(),$('#code').textContent.replace(/^    /gm,''));ui.showWarningMessage=warn;
   $('#clear').click();fill('#collection','errors');fill('#search','NoSuchFileException','input');assert.equal($('#results button').dataset.id,'task13');
   $('#clear').click();fill('#collection','examples');
   assert.equal(count(),40);

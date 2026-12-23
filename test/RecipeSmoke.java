@@ -39,12 +39,24 @@ public class RecipeSmoke {
                 Recipe38.load(path,table,box,area);
                 check(table.getRowCount()==2&&box.getItemAt(0).equals("a")&&area.getText().equals("a 2\nz 10\n"));
                 rs.beforeFirst();Recipe41.reload(box,rs);check(box.getItemCount()==1);
-                rs.beforeFirst();rs.next();Recipe41.reload(box,rs);check(box.getItemCount()==0);
-                JComboBox<Recipe42.Item> items=new JComboBox<>();
-                items.addItem(new Recipe42.Item("A",1));items.addItem(new Recipe42.Item("B",2));
-                Recipe42.bind(items,label);check(label.getText().equals("1"));
-                items.setSelectedIndex(1);check(label.getText().equals("2"));
+                CachedRowSet empty=RowSetProvider.newFactory().createCachedRowSet();empty.setMetaData(md);
+                Recipe41.reload(box,empty);check(box.getItemCount()==0);empty.close();
+                Map<String,String> details=new LinkedHashMap<>();
+                JComboBox<String> items=new JComboBox<>();
+                Runnable refresh=Recipe42.bind(items,label,details);
+                rs.beforeFirst();rs.moveToInsertRow();rs.updateString(1,"Y");rs.updateInt(2,7);
+                rs.insertRow();rs.moveToCurrentRow();rs.beforeFirst();
+                Recipe42.load(rs,items,details,refresh);
+                check(items.getItemCount()==2);
+                items.setSelectedItem("Y");check(label.getText().equals("7"));
+                items.setSelectedItem("X");check(label.getText().isEmpty());
+                items.setSelectedItem("Y");check(label.getText().equals("7"));
                 items.setSelectedIndex(-1);check(label.getText().isEmpty());
+                try(CachedRowSet none=RowSetProvider.newFactory().createCachedRowSet()) {
+                    none.setMetaData(md);
+                    Recipe42.load(none,items,details,refresh);
+                }
+                check(details.isEmpty()&&items.getItemCount()==0&&label.getText().isEmpty());
                 Recipe44.Binding binding=new Recipe44.Binding(box,label);
                 binding.load(Arrays.asList("A","B"));check(label.getText().equals("A"));
                 binding.load(Collections.emptyList());check(label.getText().isEmpty());
