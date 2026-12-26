@@ -76,6 +76,8 @@ function openLinks(d, owner, apply, controller) {
   let candidate;
   function check() {
     try {
+      if (index < 0 && r.kind === 'options' && r.targets.some(t => t === r.value || r.sources.some(s => s.id === t)))
+        throw Error('請取消原目標後再更換來源，來源和目標須為不同選單');
       candidate = structuredClone(links);
       if (index < 0) candidate.push(r);
       else candidate[index] = r;
@@ -154,6 +156,30 @@ function openLinks(d, owner, apply, controller) {
           draw();
         });
     });
+    const source = by(r.sources[0].id);
+    if (index < 0 && r.sources.length === 1 && source.type === 'JComboBox') {
+      node('strong', fields, '選項變更快速設定');
+      node('p', fields, '只在選取新項目時觸發。清除選取會保留目前結果。請再勾選下方目標。');
+      for (const [kind, title] of [
+        ['text', '選取值 → 標籤或文字欄'],
+        ['options', '依選取值換另一個選單'],
+        ['java', '自訂查詢或條件 → Java'],
+      ]) {
+        button(fields, title, () => {
+          r.sources[0].event = 'selected';
+          r.value = source.name;
+          if (r.kind !== kind) {
+            r.kind = kind;
+            r.targets = [];
+            r.query = '';
+            r.args = [];
+            r.config = '';
+          }
+          draw();
+          fields.querySelector('textarea, [data-link-target]')?.focus();
+        });
+      }
+    }
     const free = sources.find(([id]) => !r.sources.some((s) => s.id === id));
     if (free)
       button(
@@ -232,6 +258,7 @@ function openLinks(d, owner, apply, controller) {
       a.value = r.config;
       a.oninput = () => {
         r.config = a.value;
+        const template = fields.querySelector('#link-template'); if (template) template.disabled = !!r.config;
         check();
       };
     }
@@ -271,8 +298,25 @@ function openLinks(d, owner, apply, controller) {
         });
       }
     }
+    if (k === 'options' && by(r.value)?.type === 'JComboBox') {
+      node('p', fields, '每行左側須和來源選項完全相同。例：CE=橋梁,測量 或 CM=行銷,會計。整批替換舊項目，沒有對應時清空。');
+      node('p', fields, '要同步標籤，先建第二個選單到標籤的連動，再於「更新完再呼叫」選它。只在第一層勾初始化。');
+      const items = by(r.value).items;
+      if (!r.config && items.length && items.length <= 100 &&
+          items.every(item => item.trim() && !/[=\r\n]/.test(item))) {
+        button(fields, '帶入來源選項，等號後填入清單', () => {
+          r.config = [...new Set(items)].map(item => item + '=').join('\n');
+          draw();
+          fields.querySelector('textarea').focus();
+        }, 'link-template');
+      }
+    }
+    if (k === 'java' && source.type === 'JComboBox')
+      node('p', fields, '按「套用並跳到 Java 函式」，在 handle 中讀取 ui.' + source.name +
+        '.getSelectedItem()，先判斷 null，再處理自訂條件或參數化查詢。');
     const targets = node('div', fields);
     for (const [id, label] of choices((t) => accepts(k, t))) {
+      if (index < 0 && k === 'options' && !r.targets.includes(id) && (id === r.value || r.sources.some(s => s.id === id))) continue;
       const a = node('input', node('label', targets, label));
       a.type = 'checkbox';
       a.dataset.linkTarget = id;

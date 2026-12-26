@@ -6,7 +6,7 @@ strong {font-size:15px;margin-right:10px}
 strong span {font-weight:400;color:var(--muted)}
 .spacer {flex:1}
 main {min-height:0;display:grid;grid-template-columns:144px minmax(140px,1fr) 218px}
-aside {overflow:auto;background:var(--vscode-sideBar-background);padding:0 10px 20px}
+aside {min-width:0;min-height:0;overflow-wrap:anywhere;overflow:auto;background:var(--vscode-sideBar-background);padding:0 10px 20px}
 h2 {font-size:12px;letter-spacing:1px;margin:15px 0 9px}
 p,.caption,footer {color:var(--muted);font-size:12px;line-height:1.6}
 button,input,textarea,select {color:inherit;font:inherit;border:1px solid transparent;border-radius:4px;padding:5px 7px;min-width:0}
@@ -18,7 +18,7 @@ button:hover {background:var(--vscode-button-secondaryHoverBackground)}
 button:disabled {opacity:.45;cursor:default}
 .primary {background:var(--vscode-button-background);color:var(--vscode-button-foreground)}
 .primary:hover {background:var(--vscode-button-hoverBackground)}
-aside button {display:block;width:100%;text-align:left;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside button {display:block;width:100%;text-align:left;margin:4px 0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 #palette button {cursor:grab;font-size:12px;padding:8px}
 #palette button b {display:inline-block;min-width:22px;text-align:center;margin-right:5px;color:inherit}
 #properties {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -67,7 +67,7 @@ footer {border-top:1px solid var(--edge);overflow-wrap:anywhere}
 .JPanel.flow {display:flex;flex-wrap:wrap;align-content:start;justify-content:start;padding:5px}
 .JPanel.flow>.widget {flex-shrink:0}
 .widget.disabled {opacity:.55}
-#palette button {overflow:visible}
+
 @media(min-width:1020px){main{grid-template-columns:158px minmax(160px,1fr) 248px}}
 header {flex-wrap:wrap}
 .query-form,.method-editor {border:1px solid var(--edge);margin-block:8px;padding:8px}

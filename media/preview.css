@@ -1,4 +1,4 @@
-body {min-width:0;grid-template-rows:auto minmax(0,1fr) auto}
+body {min-width:0;min-height:24rem;grid-template-rows:auto minmax(0,1fr) auto}
 header,#java-tools,#modes {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 #modes {gap:1px}
 #modes [aria-pressed=true] {background:var(--vscode-button-background);color:var(--vscode-button-foreground);outline:1px solid var(--blue)}
@@ -25,9 +25,13 @@ header,#java-tools,#modes {display:flex;align-items:center;flex-wrap:wrap;gap:5p
 #properties #java-methods button:hover {background:var(--vscode-list-hoverBackground);border-left-color:var(--blue)}
 #java-methods code {font-size:12px;color:var(--vscode-textLink-foreground,#005fb8)}
 #java-methods small {display:block;color:var(--muted)}
+#properties > * {min-width:0}
+header,footer,.caption,#java-tools {overflow-wrap:anywhere;flex-wrap:wrap;flex-shrink:0}
+header button,#java-tools button {white-space:normal;overflow-wrap:anywhere;max-width:100%;flex-shrink:0}
+#java-tools select {min-width:min(100px,100%)}
 #properties #view-java {text-align:center}
 #inspector {display:flex;flex-direction:column;min-height:0;padding-bottom:4px}
-#properties {flex:1;overflow:auto;min-height:0;align-content:start}
+#properties {flex:1;overflow:auto;min-height:6rem;grid-auto-rows:max-content;align-content:start}
 #tree {overflow:auto;max-height:25%;flex-shrink:0}
 @media(max-width:1100px) {
   #studio[data-mode=split] {grid-template-columns:120px minmax(0,1fr) 202px;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
@@ -39,12 +43,12 @@ header,#java-tools,#modes {display:flex;align-items:center;flex-wrap:wrap;gap:5p
   header strong,header .spacer {display:none}
   #studio[data-mode=code] {grid-template-columns:minmax(0,1fr)}
   #studio[data-mode=code] #inspector {display:none}
-  #studio:not([data-mode=code]) {grid-template-columns:minmax(0,1fr) 164px;grid-template-rows:auto minmax(0,1fr)}
+  #studio:not([data-mode=code]) {grid-template-columns:minmax(0,1fr) clamp(132px,40%,184px);grid-template-rows:auto minmax(0,1fr)}
   #studio[data-mode=split] {grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
   #studio:not([data-mode=code]) aside:first-child {padding:3px;grid-column:1/-1;grid-row:1}
   aside:first-child :is(h2,p) {display:none}
-  #palette {display:flex;gap:4px;overflow:auto}
-  #palette button {width:auto;flex-shrink:0}
+  #palette {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:4px;max-height:18vh;overflow:auto;padding:2px}
+  #palette button {margin:0;padding:5px 7px}
   #studio:not([data-mode=code]) #inspector {grid-column:2;grid-row:2/-1}
   #studio[data-mode=split] #java {grid-column:1;grid-row:3}
 }

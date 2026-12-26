@@ -1,4 +1,4 @@
-# Swing Designer 1.6.0
+# Swing Designer 1.6.2
 
 繁體中文 · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
@@ -6,10 +6,12 @@
 
 ## 先選一個版本
 
+> 原始碼目前為 1.6.2 候選版；下列安裝檔名稱為本機封裝產物，公開 Release 仍維持 1.6.0。
+
 | 版本 | 安裝檔 | 使用方式 |
 |---|---|---|
-| 普通版 Standard | `java-swing-designer-standard-1.6.0.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
-| 強化版 Enhanced | `java-swing-designer-enhanced-1.6.0.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
+| 普通版 Standard | `java-swing-designer-standard-1.6.2.vsix` | 三大功能與關鍵字搜尋，不含 AI 推論程式、權重或開關。 |
+| 強化版 Enhanced | `java-swing-designer-enhanced-1.6.2.vsix` | 普通版功能加上可選的本機詞向量檢索，模型需自行準備。 |
 
 普通版識別碼為 `BlackWhiteTW.java-swing-designer-standard`，強化版為 `BlackWhiteTW.java-swing-designer-enhanced`。兩版可分別上架，但共享命令與編輯器，請擇一安裝或啟用。舊 ID `BlackWhiteTW.java-swing-designer` 不會自動遷移。切換時先解除安裝，關閉所有 VS Code 視窗後重開，再安裝另一份 VSIX。從擴充功能頁的 Standard 或 Enhanced 名稱確認。若課堂只允許自備工具與筆記，建議選普通版。考試前先向教授確認是否允許本機 AI。
 
